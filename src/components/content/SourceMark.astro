@@ -5,18 +5,22 @@
  *   ≥ 1100 px the claim and source sit in the right margin; below that the mark links to the
  *   "Small print" list (SourceList) at the end of the page, like a footnote.
  * - Elsewhere (home): an inline bracketed source link, as in the proof strip.
+ * - sourceOnly (set by <Fact claim />): the claim is already in the text, so the note shows only
+ *   the source link, and the inline link drops its claim tooltip. The Small print keeps the claim.
  */
 import { fact, sourceLabel } from "../../lib/facts";
 
 interface Props {
 	id: string;
+	/** Show only the source link: the claim is already on the page next to the mark. */
+	sourceOnly?: boolean | undefined;
 }
-const { id } = Astro.props;
+const { id, sourceOnly = false } = Astro.props;
 const f = fact(id);
 const declared = Astro.locals.declaredFacts;
 const n = declared ? declared.indexOf(id) + 1 : 0;
 ---
-{n > 0 ? (<><sup class="sm-ref"><a href={`#src-${id}`} aria-label={`Source ${n}`}>{n}</a></sup><span class="sidenote sm-note" aria-hidden="true"><span class="sn-n">{n}</span> {f.claim}{f.caption && <em> ({f.caption})</em>} <a href={f.publicSource.url} tabindex="-1">[{sourceLabel(f)}]</a></span></>) : (<a class="sm-inline" href={f.publicSource.url} title={f.claim}>[{sourceLabel(f)}]</a>)}
+{n > 0 ? (<><sup class="sm-ref"><a href={`#src-${id}`} aria-label={`Source ${n}`}>{n}</a></sup><span class="sidenote sm-note" aria-hidden="true"><span class="sn-n">{n}</span> {!sourceOnly && <>{f.claim}{f.caption && <em> ({f.caption})</em>} </>}<a href={f.publicSource.url} tabindex="-1">[{sourceLabel(f)}]</a></span></>) : (<a class="sm-inline" href={f.publicSource.url} title={sourceOnly ? undefined : f.claim}>[{sourceLabel(f)}]</a>)}
 
 <style>
 	.sm-ref {

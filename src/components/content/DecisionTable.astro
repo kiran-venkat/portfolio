@@ -115,6 +115,10 @@ const { rows, caption } = Astro.props;
 		padding-left: var(--s-5);
 	}
 	@media (max-width: 760px) {
+		/* Stacked rows fit any column, so never force a sideways scroll (the invoice body is 302 px at 390 px). */
+		.dt {
+			min-width: 0;
+		}
 		thead {
 			display: none;
 		}
