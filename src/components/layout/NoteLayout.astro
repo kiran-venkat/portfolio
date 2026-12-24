@@ -7,6 +7,8 @@
 import type { CollectionEntry } from "astro:content";
 import { declaredFactsFor } from "../../lib/declared";
 import { article } from "../../lib/jsonld";
+import { cardFor } from "../../lib/og/cards";
+import { cardPath } from "../../lib/og/routes";
 import ProseLayout from "./ProseLayout.astro";
 
 interface Props {
@@ -15,14 +17,15 @@ interface Props {
 const { entry } = Astro.props;
 const d = entry.data;
 const origin = Astro.site ?? Astro.url;
+const card = await cardFor(Astro.url.pathname);
 const jsonLd = article({
 	pageUrl: new URL(Astro.url.pathname, origin),
 	origin: new URL("/", origin),
 	headline: d.title,
 	description: d.summary,
 	datePublished: d.date,
-	// S14 swaps in the note's own card (/og/<slug>.png); the default exists today.
-	image: new URL("/og/default.png", origin),
+	// The note's own OG card (S14), the same image Seo sets as og:image.
+	image: new URL(cardPath(card.key), origin),
 });
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 ---
