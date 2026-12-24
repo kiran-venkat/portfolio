@@ -2,10 +2,11 @@
 # scripts/finalize-headers.ts replaces __INLINE_SCRIPT_HASHES__ in dist/_headers with the sha256
 # of every inline script in the build (the theme script and Astro's small module scripts), and
 # fails the build if the placeholder is left. The only third party is GoatCounter: its pinned
-# script from gc.zgo.at and the count beacon to kiranrv.goatcounter.com.
+# script from gc.zgo.at and the count beacon to kiranrv.goatcounter.com. font-src allows data:
+# because the build-time D2 diagrams embed their fonts in the inline SVG.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' __INLINE_SCRIPT_HASHES__ https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://kiranrv.goatcounter.com; connect-src 'self' https://kiranrv.goatcounter.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' __INLINE_SCRIPT_HASHES__ https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://kiranrv.goatcounter.com; connect-src 'self' https://kiranrv.goatcounter.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()
