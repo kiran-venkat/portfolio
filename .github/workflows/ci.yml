@@ -19,6 +19,9 @@ env:
   # Repo variables override these if the Pages project name or the domain changes.
   SITE_URL: ${{ vars.SITE_URL || 'https://kiranrv.pages.dev' }}
   CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kiranrv' }}
+  # GoatCounter loads only in the production build of main (src/lib/analytics.ts); PR and
+  # preview builds leave it out, so previews never count. Job-wide, so the e2e tests see it too.
+  ANALYTICS: ${{ github.ref == 'refs/heads/main' && 'goatcounter' || '' }}
   D2_VERSION: v0.12.0
   WRANGLER_VERSION: 4.177.0
 

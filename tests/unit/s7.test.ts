@@ -10,6 +10,7 @@ import {
 	PLACEHOLDER,
 } from "../../scripts/finalize-headers.ts";
 import { fileFor } from "../../scripts/render-cv-pdf.ts";
+import { analyticsEnabled } from "../../src/lib/analytics.ts";
 import { article, JOB_TITLE, person, profilePage, serializeJsonLd } from "../../src/lib/jsonld.ts";
 
 describe("finalize-headers", () => {
@@ -108,5 +109,14 @@ describe("JSON-LD", () => {
 
 	it("serialises safely inside a <script>", () => {
 		expect(serializeJsonLd({ x: "</script><b>" })).toBe('{"x":"\\u003c/script>\\u003cb>"}');
+	});
+});
+
+describe("analyticsEnabled", () => {
+	it("is on only when CI marks the build as main's production build", () => {
+		expect(analyticsEnabled({ ANALYTICS: "goatcounter" })).toBe(true);
+		expect(analyticsEnabled({})).toBe(false);
+		expect(analyticsEnabled({ ANALYTICS: "" })).toBe(false);
+		expect(analyticsEnabled({ ANALYTICS: "1" })).toBe(false);
 	});
 });

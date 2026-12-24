@@ -63,21 +63,48 @@ test("robots.txt links the sitemap and disallows nothing; the sitemap skips unli
 	expect(sitemap).not.toContain("404");
 });
 
-test("GoatCounter: one async script, click events on the CTAs, no cookies", async ({ page }) => {
+// CI sets ANALYTICS=goatcounter only when it builds refs/heads/main (src/lib/analytics.ts).
+const PRODUCTION = process.env.ANALYTICS === "goatcounter";
+const CLICK_EVENTS = [
+	"cta-cv-pdf",
+	"cta-cv-page",
+	"cta-email",
+	"cta-github",
+	"cta-linkedin",
+	"cta-demo",
+];
+
+test("GoatCounter: absent from a non-main build (previews never count)", async ({ page }) => {
+	test.skip(PRODUCTION, "this build is the production build of main");
+	const requests: string[] = [];
+	page.on("request", (r) => {
+		if (/goatcounter\.com|gc\.zgo\.at/.test(r.url())) requests.push(r.url());
+	});
+	for (const route of ["/", "/cv/", "/404.html"]) {
+		await page.goto(route);
+		await expect(page.locator("script[data-goatcounter]")).toHaveCount(0);
+		await expect(page.locator('script[src*="gc.zgo.at"]')).toHaveCount(0);
+	}
+	// The click-event attributes stay in the markup; they are inert without the script.
+	await page.goto("/");
+	for (const name of CLICK_EVENTS) {
+		await expect(page.locator(`[data-goatcounter-click="${name}"]`)).toHaveCount(1);
+	}
+	expect(requests).toEqual([]);
+	expect(await page.context().cookies()).toEqual([]);
+});
+
+test("GoatCounter (main build): one async script, click events on the CTAs, no cookies", async ({
+	page,
+}) => {
+	test.skip(!PRODUCTION, "GoatCounter loads only in the production build of main");
 	await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
 	await page.goto("/");
 	const gc = page.locator("script[data-goatcounter]");
 	await expect(gc).toHaveCount(1);
 	await expect(gc).toHaveAttribute("data-goatcounter", "https://kiranrv.goatcounter.com/count");
 	expect(await gc.evaluate((s) => (s as HTMLScriptElement).async)).toBe(true);
-	for (const name of [
-		"cta-cv-pdf",
-		"cta-cv-page",
-		"cta-email",
-		"cta-github",
-		"cta-linkedin",
-		"cta-demo",
-	]) {
+	for (const name of CLICK_EVENTS) {
 		await expect(page.locator(`[data-goatcounter-click="${name}"]`)).toHaveCount(1);
 	}
 	expect(await page.context().cookies()).toEqual([]);
