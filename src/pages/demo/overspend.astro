@@ -7,9 +7,12 @@
 import { Code } from "astro:components";
 import Fact from "../../components/content/Fact.astro";
 import OverspendDemo from "../../components/demo/OverspendDemo.tsx";
+import { LEDGER_DDL } from "../../components/demo/postgres/ledger-ddl";
+import PostgresPanel from "../../components/demo/postgres/PostgresPanel.tsx";
 import BaseLayout from "../../components/layout/BaseLayout.astro";
 import { statementTheme } from "../../lib/code-theme";
 import { fact } from "../../lib/facts";
+import { formatMB, pgliteDownloadBytes } from "../../lib/pglite-size";
 import { DEFAULTS, describeSummary, simulate } from "../../lib/sim/overspend";
 import { DEMO_DEFAULTS } from "../../lib/sim/url";
 
@@ -52,7 +55,8 @@ ALTER TABLE ledger_accounts
 			</p>
 			<p class="small-print dp-honest">
 				A seeded simulation of the timing, not a live system: the same seed always replays the same
-				run. Below it, why the right side can’t fail, and the measured results from the repo.
+				run. Below it, why the right side can’t fail, real Postgres in your browser to prove it, and
+				the measured results from the repo.
 			</p>
 		</div>
 	</header>
@@ -83,8 +87,8 @@ ALTER TABLE ledger_accounts
 					can’t cover is refused before the provider is called, so nothing is owed.
 				</p>
 				<p>
-					This page simulates the timing; it doesn’t run a database. The constraint is real, and so are
-					the results below.
+					The simulation above doesn’t run a database. The panel below does: the same triggers and
+					constraint, in real Postgres.
 				</p>
 			</div>
 			<figure class="dp-sql">
@@ -94,6 +98,16 @@ ALTER TABLE ledger_accounts
 				</figcaption>
 			</figure>
 		</div>
+	</section>
+
+	<section class="wrap dp-pg" aria-label="Run it in real Postgres">
+		<PostgresPanel
+			client:visible
+			size={formatMB(pgliteDownloadBytes())}
+			concurrencyUrl={`${repo}/docs/plans/usage-billing.md#L489-L490`}
+		>
+			<Code code={LEDGER_DDL} lang="sql" theme={statementTheme} />
+		</PostgresPanel>
 	</section>
 
 	<section class="wrap dp-real" aria-labelledby="real-title">
@@ -212,6 +226,9 @@ ALTER TABLE ledger_accounts
 		margin-top: var(--s-2);
 	}
 
+	.dp-pg {
+		padding-top: var(--s-7);
+	}
 	.dp-real {
 		padding-block: var(--s-9) var(--s-8);
 	}

@@ -1,0 +1,282 @@
+/* The Postgres panel: a teller's slip with a printed tape of what the database said. */
+.pg {
+	display: grid;
+	gap: var(--s-5);
+	padding: var(--s-6) var(--s-6) var(--s-5);
+	background: var(--paper);
+	box-shadow: var(--shadow-paper);
+	-webkit-mask: radial-gradient(circle 5px at 50% 0, #0000 98%, #000) top / 16px 100% repeat-x;
+	mask: radial-gradient(circle 5px at 50% 0, #0000 98%, #000) top / 16px 100% repeat-x;
+}
+.pg-head {
+	padding-bottom: var(--s-4);
+	border-bottom: 2px solid var(--ink);
+}
+.pg-title {
+	margin: 0;
+	font-size: var(--t-h3);
+	line-height: 1.1;
+	font-weight: 400;
+	text-wrap: balance;
+}
+.pg-title em {
+	color: var(--accent);
+}
+.pg-dek {
+	margin: var(--s-3) 0 0;
+	max-width: 64ch;
+	color: var(--ink-2);
+	font-size: var(--t-small);
+	line-height: 1.6;
+}
+.pg-start {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-3) var(--s-5);
+}
+.pg-go[hidden] {
+	display: none;
+}
+.pg-go:disabled {
+	cursor: progress;
+	opacity: 0.75;
+}
+.pg-size {
+	font-size: var(--t-micro);
+	padding: 2px 8px;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	opacity: 0.8;
+}
+.pg-start-note {
+	margin: 0;
+	max-width: 44ch;
+}
+.pg[data-phase="loading"] .pg-start-note::after {
+	content: "";
+	display: inline-block;
+	width: 1.6em;
+	text-align: left;
+	animation: pg-dots 1.2s steps(4) infinite;
+}
+@keyframes pg-dots {
+	0% {
+		content: "";
+	}
+	25% {
+		content: ".";
+	}
+	50% {
+		content: "..";
+	}
+	75% {
+		content: "...";
+	}
+}
+.pg-failed {
+	margin: 0;
+	color: var(--refused);
+}
+.pg-live {
+	display: grid;
+	gap: var(--s-5);
+}
+.pg-status {
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+	margin: 0;
+	flex-wrap: wrap;
+}
+.pg-accounts {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--t-small);
+}
+.pg-accounts caption {
+	text-align: left;
+	padding-bottom: var(--s-2);
+}
+.pg-accounts th,
+.pg-accounts td {
+	padding: 8px 10px;
+	text-align: left;
+	border-bottom: 1px solid var(--rule);
+}
+.pg-accounts th {
+	font-family: var(--font-mono);
+	font-size: var(--t-micro);
+	font-weight: 400;
+	color: var(--ink-3);
+	border-bottom: 1px solid var(--ink);
+}
+.pg-accounts .r {
+	text-align: right;
+}
+.pg-accounts tr[data-code="customer_available"] td {
+	color: var(--ink);
+	font-weight: 500;
+}
+.pg-actions {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+	gap: var(--s-3);
+	align-items: stretch;
+}
+.pg-actions button {
+	display: grid;
+	gap: 2px;
+	align-content: center;
+	min-height: 56px;
+	padding: var(--s-2) var(--s-4);
+	background: var(--paper-2);
+	border: 1px solid var(--rule-2);
+	border-left: 3px solid var(--ink);
+	color: var(--ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.pg-actions button:hover:not(:disabled) {
+	border-color: var(--ink);
+	background: var(--paper);
+}
+.pg-actions button:disabled {
+	cursor: progress;
+	opacity: 0.6;
+}
+.pg-act-t {
+	font-size: var(--t-small);
+	font-weight: 500;
+}
+.pg-actions .pg-reset {
+	border-left-width: 1px;
+	background: none;
+	color: var(--ink-2);
+	font-size: var(--t-small);
+}
+.pg-tape {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: var(--s-4);
+}
+.pg-tape:empty {
+	display: none;
+}
+.pg-tape li {
+	padding: var(--s-3) var(--s-4);
+	background: var(--paper-2);
+	border-left: 3px solid var(--credit);
+	animation: pg-print 360ms var(--ease) both;
+}
+.pg-tape li.err {
+	border-left-color: var(--refused);
+}
+@keyframes pg-print {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+.pg-tape-h {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--s-3);
+	margin: 0 0 var(--s-2);
+	font-size: var(--t-small);
+	font-weight: 500;
+}
+.pg-tape pre {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.pg-sqlrun {
+	color: var(--ink-3);
+}
+.pg-out {
+	margin-top: var(--s-2) !important;
+	color: var(--credit);
+}
+.pg-err {
+	color: var(--refused);
+}
+.pg-where {
+	margin: var(--s-2) 0 0;
+}
+.pg-honest {
+	margin: 0;
+	padding-top: var(--s-3);
+	border-top: 1px dashed var(--rule-2);
+	font-size: var(--t-small);
+	color: var(--ink-2);
+}
+.pg-honest a,
+.pg-show summary {
+	color: var(--ink);
+	text-decoration: underline;
+	text-decoration-color: var(--rule-2);
+	text-underline-offset: 0.2em;
+}
+.pg-honest a:hover,
+.pg-show summary:hover {
+	color: var(--accent);
+}
+.pg-show summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	cursor: pointer;
+	font-size: var(--t-small);
+}
+.pg-show-body pre {
+	margin: var(--s-2) 0 0;
+	padding: var(--s-4);
+	max-height: 560px;
+	overflow: auto;
+	border: 1px solid var(--rule-2);
+	font-size: 12px;
+	line-height: 1.55;
+}
+.pg-show-body pre code {
+	font-family: var(--font-mono);
+}
+@media (max-width: 960px) {
+	.pg-actions {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (max-width: 560px) {
+	.pg {
+		padding: var(--s-5) var(--s-4) var(--s-4);
+	}
+	.pg-accounts th:nth-child(2),
+	.pg-accounts td:nth-child(2) {
+		display: none;
+	}
+	.pg-accounts th,
+	.pg-accounts td {
+		padding: 8px 6px;
+	}
+	.pg-accounts td.mono {
+		font-size: var(--t-micro);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.pg-tape li {
+		animation: none;
+	}
+	.pg[data-phase="loading"] .pg-start-note::after {
+		animation: none;
+		content: "…";
+	}
+}
