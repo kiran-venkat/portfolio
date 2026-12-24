@@ -69,3 +69,13 @@ for (const route of work) {
 		});
 	}
 }
+
+test("source marks have a box, so their focus ring wraps the numeral", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/work/sparrowpay/");
+	const mark = page.locator(".sm-ref a").first();
+	await mark.focus();
+	const box = await mark.boundingBox();
+	expect(box?.height ?? 0).toBeGreaterThanOrEqual(10);
+	expect(await mark.evaluate((e) => e.matches(":focus"))).toBe(true);
+});

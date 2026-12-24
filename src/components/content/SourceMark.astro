@@ -35,6 +35,13 @@ const n = declared ? declared.indexOf(id) + 1 : 0;
 		min-width: 14px;
 		padding: 0 1px;
 		text-align: center;
+		/* Its own line box, so the focus ring wraps the numeral instead of striking through it.
+		   The sup keeps line-height 0, and the negative margins cancel the box's height, so the
+		   paragraph's leading doesn't change. */
+		line-height: 12px;
+		margin-block: -6px;
+		/* Marks that follow each other ("8 9 10 11") stay 24 px apart centre to centre (WCAG 2.5.8). */
+		margin-inline: 5px;
 	}
 	.sm-inline {
 		font-family: var(--font-mono);
