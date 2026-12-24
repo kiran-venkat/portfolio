@@ -1,0 +1,10 @@
+{
+	"extends": "astro/tsconfigs/strictest",
+	"include": [".astro/types.d.ts", "**/*"],
+	"exclude": ["dist", "playwright-report", "test-results"],
+	"compilerOptions": {
+		"noUncheckedIndexedAccess": true,
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact"
+	}
+}
