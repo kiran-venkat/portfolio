@@ -1,9 +1,267 @@
 ---
+/**
+ * Home (plan §1, §4; locked design D2). Three parts: the hero (h1, intro, CTAs, the live
+ * statement, the proof strip); I. Payments and billing (journey, demo teaser, cards);
+ * II. AI infrastructure (audit report, voice-agent card, a cross-reference to the gateway);
+ * then contact. Sections take props (fact ids, slugs, pillar + order), so a v2 company page can
+ * reuse them with other inputs.
+ */
+import { getCollection } from "astro:content";
+import CaseCardList from "../components/content/CaseCardList.astro";
+import CTAGroup from "../components/content/CTAGroup.astro";
+import NoteList from "../components/content/NoteList.astro";
+import PillarSection from "../components/content/PillarSection.astro";
+import ProofStrip from "../components/content/ProofStrip.astro";
 import BaseLayout from "../components/layout/BaseLayout.astro";
+import AuditReport from "../components/signature/AuditReport.astro";
+import DemoTeaser from "../components/signature/DemoTeaser.astro";
+import LiveLedgerHero from "../components/signature/LiveLedgerHero.tsx";
+import RequestJourney from "../components/signature/RequestJourney.astro";
+import { site } from "../data/site";
+import { fact } from "../lib/facts";
+import { withRef } from "../lib/links";
+
+interface Props {
+	/** v2: a campaign tag carried onto the CV link. */
+	ref?: string | undefined;
+}
+const { ref } = Astro.props;
+
+const tenure = fact("sp-tenure");
+const products = fact("sp-products");
+const [kicker, rest] = site.headline.split(": ") as [string, string];
+const accent = "that stay correct at scale.";
+const lead = rest.replace(` ${accent}`, "");
+const notesExist = (await getCollection("notes", ({ data }) => !data.draft)).length > 0;
 ---
-<BaseLayout title="Kiran RV">
-	<section class="wrap" style="padding-block: var(--s-9)">
-		<h1 class="serif" style="font-size: var(--t-h2); line-height: 1; margin: 0">Kiran RV</h1>
-		<p style="color: var(--ink-2)">Site under construction.</p>
+<BaseLayout title="Kiran RV · backend & full stack engineer: payments, billing and AI infrastructure">
+	<section class="hero" aria-labelledby="hero-title">
+		<div class="wrap hero-grid">
+			<h1 id="hero-title" class="serif display">
+				<span class="display-kicker">{kicker}: </span>{lead} <em>{accent}</em>
+			</h1>
+			<div class="hero-copy">
+				<p class="lead" data-facts="sp-tenure sp-products">
+					Based in {site.city}. {tenure.display} building and running SparrowPay, SurveySparrow’s billing
+					platform for {products.display}, from the Postgres ledger to the embeddable React billing SDK. On
+					my own time: an LLM gateway with a double-entry credit ledger, and a real-time voice AI agent with
+					an eval harness and RAG.
+				</p>
+				<CTAGroup ref={ref} />
+			</div>
+			<LiveLedgerHero client:afterpaint />
+		</div>
+		<div class="wrap">
+			<ProofStrip
+				ids={["sp-subs", "sp-events", "gw-500-100", "va-audit"]}
+				notes={{ "gw-500-100": ", measured at the ledger service, not over HTTP" }}
+				labels={{ "va-audit": "my voice agent’s pass rate after I audited my own grader" }}
+			/>
+		</div>
+	</section>
+
+	<PillarSection pillar="payments" order={1}>
+		<RequestJourney />
+		<DemoTeaser href="/work/llm-gateway-billing#demo" />
+		<CaseCardList
+			slugs={["llm-gateway-billing", "sparrowpay"]}
+			featured={["llm-gateway-billing"]}
+			label="Payments and billing work"
+		/>
+	</PillarSection>
+
+	<PillarSection pillar="ai-infra" order={2}>
+		<AuditReport />
+		<CaseCardList slugs={["voice-agent-evals-rag"]} label="AI infrastructure work">
+			<p class="xref">
+				<span class="xref-k small-print">see also</span>
+				<span class="xref-t">
+					The gateway’s provider routing and SSE streaming (one usage-event ID per request, so a broken
+					stream is metered once) are in
+					<a href="/work/llm-gateway-billing">the gateway case study <span aria-hidden="true">→</span></a>
+				</span>
+			</p>
+		</CaseCardList>
+	</PillarSection>
+
+	{
+		notesExist && (
+			<section class="wrap notes-sec" aria-labelledby="notes-title">
+				<h2 id="notes-title" class="serif">Notes</h2>
+				<NoteList limit={4} />
+			</section>
+		)
+	}
+
+	<section class="remit" aria-labelledby="remit-title">
+		<div class="wrap remit-in">
+			<h2 id="remit-title" class="serif">Questions about this statement?</h2>
+			<p class="remit-lead">
+				If you’re building payments, billing or AI infrastructure that has to stay correct under load,
+				I’d like to hear about it.
+			</p>
+			<a class="remit-mail serif" href={`mailto:${site.email}`} data-goatcounter-click="contact-email">{site.email}</a>
+			<p class="remit-alt small-print">
+				Also: <a class="text-link" href={withRef(site.cvPath, ref)}>CV</a> · <a class="text-link" href={site.github}
+					>GitHub</a
+				> · <a class="text-link" href={site.linkedin}>LinkedIn</a> · {site.city}, {site.country}
+			</p>
+		</div>
 	</section>
 </BaseLayout>
+
+<style>
+	.hero {
+		padding-top: var(--s-5);
+	}
+	.hero-grid {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-5);
+		grid-template-areas:
+			"h h h h h h h stmt stmt stmt stmt stmt"
+			"c c c c c c . stmt stmt stmt stmt stmt";
+		/* The headline row takes only its height; the copy row absorbs the statement's extra height. */
+		grid-template-rows: auto 1fr;
+		align-items: start;
+	}
+	/* Main line capped at 84 px with 0.98 leading so descenders clear the next line;
+	   "Backend & full stack engineer:" is a smaller first line inside the same h1. */
+	.display {
+		grid-area: h;
+		margin: 0;
+		font-size: min(var(--t-display), 5.25rem);
+		line-height: 0.98;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+		position: relative;
+		z-index: 2;
+	}
+	.display em {
+		color: var(--accent);
+	}
+	.display-kicker {
+		display: block;
+		font-size: max(0.4em, 1.5rem);
+		line-height: 1.15;
+		letter-spacing: -0.005em;
+		color: var(--ink-2);
+		margin-bottom: 0.22em;
+	}
+	.hero-grid :global(.stmt-wrap) {
+		margin-top: var(--s-4);
+	}
+	.hero-copy {
+		grid-area: c;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.lead {
+		margin: 0;
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink-2);
+		max-width: 54ch;
+	}
+
+	.xref {
+		margin: var(--s-5) 0 0;
+		display: grid;
+		grid-template-columns: 9ch minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: baseline;
+		font-size: var(--t-small);
+		color: var(--ink-2);
+		max-width: 80ch;
+	}
+	.xref-k {
+		font-style: italic;
+	}
+	.xref a {
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: var(--rule-2);
+		/* Inline in a sentence: exempt from the 24 px target size, so no padding that breaks the leading. */
+		padding-block: 4px;
+	}
+	.xref a:hover {
+		color: var(--accent);
+		text-decoration-color: currentColor;
+	}
+
+	.notes-sec {
+		padding-top: var(--s-9);
+	}
+	.notes-sec h2 {
+		margin: 0 0 var(--s-5);
+		font-size: var(--t-h3);
+		font-style: italic;
+	}
+
+	.remit {
+		padding-top: var(--s-10);
+	}
+	.remit-in {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-3);
+		border-top: 2px solid var(--ink);
+		padding-top: var(--s-6);
+	}
+	.remit h2 {
+		grid-column: 1 / span 5;
+		margin: 0;
+		font-size: var(--t-h3);
+		font-style: italic;
+	}
+	.remit-lead {
+		grid-column: 6 / span 6;
+		margin: 0;
+		color: var(--ink-2);
+	}
+	.remit-mail {
+		grid-column: 1 / -1;
+		font-size: clamp(2.5rem, 1rem + 6.4vw, 7rem);
+		line-height: 1;
+		letter-spacing: -0.02em;
+		text-decoration: none;
+		margin-top: var(--s-5);
+		width: fit-content;
+		overflow-wrap: anywhere;
+	}
+	.remit-mail:hover {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+	}
+	.remit-alt {
+		grid-column: 1 / -1;
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 6px;
+	}
+
+	@media (max-width: 960px) {
+		.hero-grid {
+			grid-template-areas:
+				"h h h h h h h h h h h h"
+				"c c c c c c c c c c c c"
+				"stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt";
+			grid-template-rows: none;
+		}
+		.remit h2,
+		.remit-lead {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (max-width: 560px) {
+		.xref {
+			grid-template-columns: 1fr;
+			gap: var(--s-1);
+		}
+	}
+</style>
