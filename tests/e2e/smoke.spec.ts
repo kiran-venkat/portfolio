@@ -8,14 +8,19 @@ const routes = [
 	"/work/llm-gateway-billing/",
 	"/work/sparrowpay/",
 	"/work/voice-agent-evals-rag/",
+	"/404.html",
 ];
 
 for (const theme of ["light", "dark"] as const) {
 	for (const route of routes) {
 		test(`${route} (${theme}): 200, no console errors, 0 axe violations`, async ({ page }) => {
+			// Analytics is third-party; keep the smoke run hermetic.
+			await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
 			const consoleErrors: string[] = [];
 			page.on("console", (msg) => {
-				if (msg.type() === "error") consoleErrors.push(msg.text());
+				// The aborted analytics script reports a load error at its own URL; nothing else is skipped.
+				if (msg.type() === "error" && !/gc\.zgo\.at/.test(msg.location().url))
+					consoleErrors.push(msg.text());
 			});
 			page.on("pageerror", (err) => consoleErrors.push(err.message));
 			await page.addInitScript((t) => localStorage.setItem("theme", t), theme);

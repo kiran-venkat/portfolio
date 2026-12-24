@@ -19,6 +19,7 @@ import LiveLedgerHero from "../components/signature/LiveLedgerHero.tsx";
 import RequestJourney from "../components/signature/RequestJourney.astro";
 import { site } from "../data/site";
 import { fact } from "../lib/facts";
+import { profilePage } from "../lib/jsonld";
 import { withRef } from "../lib/links";
 
 interface Props {
@@ -32,9 +33,14 @@ const products = fact("sp-products");
 const [kicker, rest] = site.headline.split(": ") as [string, string];
 const accent = "that stay correct at scale.";
 const lead = rest.replace(` ${accent}`, "");
+const origin = Astro.site ?? Astro.url;
+const jsonLd = profilePage(new URL("/", origin), origin, site.name);
 const notesExist = (await getCollection("notes", ({ data }) => !data.draft)).length > 0;
 ---
-<BaseLayout title="Kiran RV · backend & full stack engineer: payments, billing and AI infrastructure">
+<BaseLayout
+	title="Kiran RV · backend & full stack engineer: payments, billing and AI infrastructure"
+	jsonLd={jsonLd}
+>
 	<section class="hero" aria-labelledby="hero-title">
 		<div class="wrap hero-grid">
 			<h1 id="hero-title" class="serif display">
@@ -102,9 +108,9 @@ const notesExist = (await getCollection("notes", ({ data }) => !data.draft)).len
 			</p>
 			<a class="remit-mail serif" href={`mailto:${site.email}`} data-goatcounter-click="contact-email">{site.email}</a>
 			<p class="remit-alt small-print">
-				Also: <a class="text-link" href={withRef(site.cvPath, ref)}>CV</a> · <a class="text-link" href={site.github}
-					>GitHub</a
-				> · <a class="text-link" href={site.linkedin}>LinkedIn</a> · {site.city}, {site.country}
+				Also: <a class="text-link" href={withRef(site.cvPath, ref)} data-goatcounter-click="contact-cv">CV</a> ·
+				<a class="text-link" href={site.github} data-goatcounter-click="contact-github">GitHub</a> ·
+				<a class="text-link" href={site.linkedin} data-goatcounter-click="contact-linkedin">LinkedIn</a> · {site.city}, {site.country}
 			</p>
 		</div>
 	</section>

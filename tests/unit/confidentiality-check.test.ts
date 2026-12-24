@@ -11,6 +11,7 @@ import {
 	parseDenylist,
 	scanDir,
 	scanText,
+	unscannedPdfs,
 } from "../../scripts/confidentiality-check.ts";
 
 /*
@@ -189,5 +190,25 @@ describe("fixtures and main", () => {
 		});
 		expect(run.status).toBe(0);
 		expect(run.stdout).toContain("confidentiality: passed, 2 files");
+	});
+});
+
+describe("PDF text", () => {
+	it("scans a PDF through its extracted .pdf.txt", () => {
+		const site = tempSite("pdf-dirty", {
+			"index.html": "<p>clean</p>\n",
+			"cv.pdf": "%PDF-1.7",
+			"cv.pdf.txt": `line one\n${TOKEN}\n`,
+		});
+		expect(main([site], isolatedEnv({ DENYLIST: TOKEN }))).toBe(1);
+	});
+
+	it("fails closed on a PDF with no extracted text", () => {
+		const site = tempSite("pdf-missing-text", {
+			"index.html": "<p>clean</p>\n",
+			"cv.pdf": "%PDF-1.7",
+		});
+		expect(unscannedPdfs(site)).toEqual([join(site, "cv.pdf")]);
+		expect(main([site], isolatedEnv())).toBe(1);
 	});
 });

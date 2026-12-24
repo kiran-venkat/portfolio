@@ -18,6 +18,8 @@ export const site = {
 	repo: "https://github.com/kiran-venkat/portfolio",
 	availability: "Available immediately",
 	cvPath: "/cv",
+	/** Rendered from /cv by scripts/render-cv-pdf.ts after every build. */
+	cvPdf: "/kiran-rv-cv.pdf",
 	goatcounterCode: "kiranrv",
 	/** v2 per-company pages live under these prefixes: unlisted, noindex, out of the sitemap. */
 	unlistedPrefixes: ["/for/"],

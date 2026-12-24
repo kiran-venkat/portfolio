@@ -45,15 +45,16 @@ jobs:
           curl -fsSL https://d2lang.com/install.sh | sh -s -- --version "$D2_VERSION"
           d2 --version
 
-      - name: Check (astro check, biome, vitest, build, confidentiality)
+      # Before the check: the build renders /cv to the CV PDF with Playwright's Chromium.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Check (astro check, biome, vitest, build + CV PDF + CSP hashes, facts, confidentiality)
         run: npm run check
         env:
           DENYLIST: ${{ secrets.DENYLIST }}
           # Fail closed: a missing secret must not let private terms through.
           REQUIRE_DENYLIST: "1"
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
 
       - name: Playwright smoke (200, no console errors, axe)
         run: npm run test:e2e
