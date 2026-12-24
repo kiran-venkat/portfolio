@@ -1,0 +1,95 @@
+{
+	"ci": {
+		"collect": {
+			"url": [
+				"https://kiranrv.pages.dev/",
+				"https://kiranrv.pages.dev/demo/overspend/",
+				"https://kiranrv.pages.dev/work/llm-gateway-billing/",
+				"https://kiranrv.pages.dev/notes/",
+				"https://kiranrv.pages.dev/notes/when-hybrid-search-lost/",
+				"https://kiranrv.pages.dev/cv/"
+			],
+			"numberOfRuns": 3,
+			"settings": {
+				"onlyCategories": ["performance", "accessibility", "best-practices", "seo"],
+				"chromeFlags": "--disable-quic"
+			}
+		},
+		"assert": {
+			"assertMatrix": [
+				{
+					"matchingUrlPattern": ".*",
+					"assertions": {
+						"categories:performance": [
+							"error",
+							{ "minScore": 0.95, "aggregationMethod": "median" }
+						],
+						"categories:accessibility": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"categories:best-practices": [
+							"error",
+							{ "minScore": 0.95, "aggregationMethod": "median" }
+						],
+						"categories:seo": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"is-crawlable": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"document-title": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"meta-description": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"http-status-code": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"link-text": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"crawlable-anchors": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"robots-txt": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"image-alt": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"hreflang": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"canonical": ["error", { "minScore": 1, "aggregationMethod": "median" }],
+						"cumulative-layout-shift": [
+							"error",
+							{ "maxNumericValue": 0.05, "aggregationMethod": "median" }
+						]
+					}
+				},
+				{
+					"matchingUrlPattern": "^https?://[^/]+/$",
+					"assertions": {
+						"largest-contentful-paint": [
+							"error",
+							{ "maxNumericValue": 1500, "aggregationMethod": "median" }
+						],
+						"resource-summary:script:size": [
+							"error",
+							{ "maxNumericValue": 153600, "aggregationMethod": "median" }
+						]
+					}
+				},
+				{
+					"matchingUrlPattern": "/demo/",
+					"assertions": {
+						"largest-contentful-paint": [
+							"error",
+							{ "maxNumericValue": 2000, "aggregationMethod": "median" }
+						],
+						"resource-summary:script:size": [
+							"error",
+							{ "maxNumericValue": 122880, "aggregationMethod": "median" }
+						]
+					}
+				},
+				{
+					"matchingUrlPattern": "/(work|notes|cv)/",
+					"assertions": {
+						"largest-contentful-paint": [
+							"error",
+							{ "maxNumericValue": 1500, "aggregationMethod": "median" }
+						],
+						"resource-summary:script:size": [
+							"error",
+							{ "maxNumericValue": 51200, "aggregationMethod": "median" }
+						]
+					}
+				}
+			]
+		},
+		"upload": {
+			"target": "filesystem",
+			"outputDir": ".lighthouseci/reports"
+		}
+	}
+}
