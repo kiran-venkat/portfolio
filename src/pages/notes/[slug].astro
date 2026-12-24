@@ -1,0 +1,46 @@
+---
+import { getCollection, render } from "astro:content";
+import { mdxComponents } from "../../components/content/mdx";
+import NoteLayout from "../../components/layout/NoteLayout.astro";
+import { declaredFactsFor } from "../../lib/declared";
+
+export async function getStaticPaths() {
+	const notes = await getCollection("notes", ({ data }) => !data.draft);
+	return notes.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+// Before anything renders: <Fact> refuses ids the frontmatter doesn't declare, and source
+// marks are numbered by their index here.
+Astro.locals.declaredFacts = declaredFactsFor(entry.data);
+const { Content } = await render(entry);
+---
+<NoteLayout entry={entry}>
+	<Content components={mdxComponents} />
+</NoteLayout>
+
+<style is:global>
+	/* Line marks for the notes' build-time charts. PlotChart's plot-* classes set fill as well as
+	   stroke, which would fill a line's area, so lines get their own stroke-only classes. */
+	.plot-wrap .note-line-accent {
+		stroke: var(--accent);
+		fill: none;
+	}
+	.plot-wrap .note-line-muted {
+		stroke: var(--ink-3);
+		fill: none;
+	}
+	.plot-wrap .note-dot-hollow {
+		stroke: var(--ink-2);
+		fill: var(--paper);
+		stroke-width: 2;
+	}
+	.note-table {
+		overflow-x: auto;
+		margin: var(--s-5) 0;
+	}
+	.note-table th[scope="row"] {
+		vertical-align: top;
+		text-align: left;
+	}
+</style>

@@ -1,0 +1,38 @@
+# Design note "Store before you acknowledge": two orders for handling one Stripe webhook.
+# Generic roles only (no service, table or package names).
+grid-rows: 2
+grid-gap: 56
+
+ack: "Ack, then store: the event can be lost" {
+  shape: sequence_diagram
+  stripe: Stripe
+  ep: Endpoint
+  job: In-memory job
+  db: Database
+
+  stripe -> ep: event
+  ep -> stripe: success
+  ep -> job: hand off
+  job."the process dies here (deploy, crash, bug)"
+  job -> db: never written {style.stroke-dash: 4}
+  stripe."marked delivered: no retry"
+}
+
+store: "Store, then ack: the event survives" {
+  shape: sequence_diagram
+  stripe: Stripe
+  ep: Endpoint
+  db: Inbox table
+  h: Handler
+
+  stripe -> ep: event
+  ep -> db: insert, on conflict do nothing
+  db -> ep: committed
+  ep -> stripe: success
+  ep."if the insert fails: answer an error, and Stripe retries later"
+  stripe -> ep: the same event again
+  ep -> db: duplicate key: counted, not applied
+  ep -> stripe: success
+  h -> db: process the stored row
+  db -> h: done, or kept as failed for replay
+}

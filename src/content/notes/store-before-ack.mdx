@@ -1,0 +1,78 @@
+---
+title: "Store before you acknowledge"
+date: 2026-12-24
+summary: "A webhook inbox in plain terms: if you answer success before the event is stored, one crash loses it for good. Store first, deduplicate, keep failures."
+tags: ["payments", "stripe", "webhooks"]
+relatedWork: sparrowpay
+chart: store-before-ack
+facts:
+  - sp-events
+---
+
+On SparrowPay, every subscription change, invoice and payment arrives from Stripe as a webhook event: <Fact id="sp-events" label />. If one goes missing, a plan, an invoice or a credit balance is quietly wrong, and nobody notices until a customer does.
+
+I built the inbox that receives them. The rule it follows is short: store the event before you acknowledge it.
+
+## How Stripe delivers
+
+Stripe's side of the contract is simple. It sends an event to your endpoint and waits for a success response. If it gets an error or a timeout, it tries again later, backing off between attempts, for a few days. Once you answer success, the event counts as delivered and Stripe won't send it again on its own. It may also send the same event more than once, and it doesn't promise any order.
+
+So one moment matters: the success response. Before it, Stripe is holding the event. After it, you are.
+
+## Ack, then store
+
+A common version answers success straight away and hands the event to a background job or an in-memory queue, so the endpoint stays fast. It works on every good day.
+
+Then the process dies between the response and the write: a deploy restarts it, it runs out of memory, or a bug throws before the insert. Stripe thinks the event was delivered. You never stored it. Nothing will retry. There is no error to look at, because from both sides everything went fine.
+
+## Store, then ack
+
+The order the inbox uses, in general terms:
+
+1. Check the event's signature, as Stripe's docs require.
+2. Insert the raw event, keyed on the Stripe account and the event id.
+3. Answer success only after that insert has committed. If the insert fails, answer an error, and Stripe will try again later.
+4. Process the stored event afterwards, separately from the request.
+
+<Diagram
+	src="store-before-ack.d2"
+	title="Two orders for one Stripe webhook: acknowledge then store, where a crash loses the event, and store then acknowledge, where it survives."
+	caption="Top: the success response goes out first, so a crash before the write loses the event and Stripe never retries. Bottom: the event is stored first, duplicates are skipped by key, and processing happens later from the stored row."
+	steps={[
+		"Ack, then store: Stripe sends an event to the endpoint.",
+		"The endpoint answers success at once, and Stripe marks the event delivered.",
+		"The endpoint hands the event to an in-memory job.",
+		"The process dies before the job writes to the database, so the event is never stored, and Stripe will not retry it.",
+		"Store, then ack: Stripe sends an event to the endpoint.",
+		"The endpoint inserts it into the inbox table, skipping it if the same account and event id are already there, and waits for the commit.",
+		"Only after the commit does the endpoint answer success. If the insert fails, it answers an error and Stripe retries later.",
+		"When Stripe sends the same event again, the insert hits the existing key: the duplicate is counted, not applied, and the endpoint answers success.",
+		"A handler processes the stored row later. It either finishes, or the row is kept as failed so it can be replayed.",
+	]}
+/>
+
+The endpoint now depends on the database being up. That's the trade, and I think it's the right one. If I can't store an event, I want Stripe to keep it, because Stripe's retry is more dependable than anything I would write in its place.
+
+## Duplicates are normal
+
+Storing first makes duplicates more likely, not less. If the success response is lost on its way back, Stripe sends the event again, even though I already stored it. So deduplication has to be part of the design from the start, not added later.
+
+The key is the Stripe account plus the event id. The account matters because SparrowPay runs on multiple Stripe accounts, and the inbox shouldn't assume an id is unique across them. The insert uses Postgres's `ON CONFLICT DO NOTHING` on that key, so a redelivery is counted and acknowledged, never applied twice.
+
+## Failures stay as rows
+
+Once the event is stored, processing can fail without losing anything. A handler that throws marks the row as failed and keeps it. After the fix, the failed row is replayed through the same handler, so handlers have to be safe to run twice on the same event.
+
+A failed row is only useful if someone sees it. Kept quietly in a table, it's a slower way to lose an event.
+
+## What the inbox doesn't cover
+
+The inbox makes the input durable. It says nothing about what a handler does next. A handler that updates the database and then calls out to the world, an outbound webhook or an email, can crash between the two. Then the database and the outside world disagree, and replaying the event can send the message twice.
+
+If I built it again, I'd add a transactional outbox from the start: the handler writes each side effect as a row in the same transaction as its state change, and a separate relay sends it. It's the same idea as the inbox, pointed the other way. Store first, then act.
+
+Order isn't covered either. Stripe doesn't promise it, so I wouldn't let a handler trust the order events arrive in. I'd treat each event as a sign that an object changed, and read the object's current state before acting on it.
+
+The code for all of this is small. The hard part is being strict about one moment: when you tell Stripe you have the event, it has to be true.
+
+More on the billing platform around it is in [the SparrowPay case study](/work/sparrowpay).

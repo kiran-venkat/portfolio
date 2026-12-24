@@ -28,5 +28,8 @@
 /kiran-rv-cv.pdf.txt
   X-Robots-Tag: noindex
 
+/og/cards.json
+  X-Robots-Tag: noindex
+
 /kitchen-sink/*
   X-Robots-Tag: noindex

@@ -8,6 +8,11 @@ const routes = [
 	"/work/llm-gateway-billing/",
 	"/work/sparrowpay/",
 	"/work/voice-agent-evals-rag/",
+	"/notes/",
+	"/notes/reserve-in-postgres-not-redis/",
+	"/notes/store-before-ack/",
+	"/notes/auditing-the-eval-grader/",
+	"/notes/when-hybrid-search-lost/",
 	"/404.html",
 ];
 

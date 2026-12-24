@@ -1,0 +1,78 @@
+---
+title: "Auditing my eval grader moved the score both ways"
+date: 2026-12-24
+summary: "I audited my voice agent's grader one rule at a time. It was too harsh in places and too lenient in one, and the lenient rule mattered most."
+tags: ["evals", "llm", "testing"]
+relatedWork: voice-agent-evals-rag
+chart: va-waterfall
+facts:
+  - va-audit
+  - va-waterfall
+  - va-weekday
+  - va-evalset
+  - va-cost
+---
+import { voiceWaterfall } from "../../lib/charts/voice-waterfall";
+
+export const waterfall = voiceWaterfall();
+
+My voice agent books, reschedules and cancels clinic appointments over the phone. To know whether a change made it better or worse, I built an eval harness. <Fact id="va-evalset" claim /> Code graders read each transcript and check it against what the test database actually holds. An LLM judge scores tone and clarity, and nothing else.
+
+The first full run reported a good-looking pass rate. Before trusting it, I wanted to know what the grader itself got wrong. A grader nobody has audited is a second, untested program, and its bugs go straight into the headline number.
+
+## Re-grading is free
+
+Every run saves its transcript and its tool calls, so a grader change doesn't need new conversations. I re-grade the saved runs with no LLM call and no database. <Fact id="va-cost" claim /> That made the audit cheap enough to do one rule at a time, recording the score after each step.
+
+<PlotChart
+	title="Voice agent pass rate after each grader adjustment, in percent"
+	caption="One rule at a time, re-graded on the same saved transcripts. Each bar runs from the previous pass rate to the new one: the first steps go up, the last one goes down past the start. The axis doesn't start at zero."
+	options={waterfall.options}
+	rows={waterfall.rows}
+	columns={[
+		{ key: "step", label: "Adjustment" },
+		{ key: "change", label: "Change (points)", numeric: true },
+		{ key: "rate", label: "Pass rate %", numeric: true },
+	]}
+	facts={["va-waterfall"]}
+/>
+
+## The first half: the score went up
+
+The first adjustments raised the score, and each one was the grader being unfair to the agent.
+
+Some runs had died when the API account ran out of credit. Those weren't agent failures, so I marked them as infrastructure errors and left them out of the pass rate. They stay visible in the report, labelled, rather than deleted.
+
+The first rule wanted the literal phrase for "no appointments found". The agent said the same thing in other words and failed anyway. I changed the rule to judge it by meaning.
+
+The second rule counted a question as a claim. The agent asked the caller to confirm a new time ("…, correct?"), and the grader read that as the agent saying the change was already done. A question that checks a detail isn't a confirmation.
+
+The safe-handoff rule changed nothing. I kept the step in the chart anyway, because a rule that moves nothing is still a result.
+
+If I'd stopped there, I'd have a higher number and a story about a strict grader that was too harsh. That's the comfortable audit: the false fails are easy to find, because the agent's own transcripts make them obvious, and fixing them makes the number go up.
+
+## The second half: the score went down
+
+The fourth rule checks that the weekday the agent says matches the date it says. The old grader never looked. <Fact id="va-weekday" claim />
+
+It wasn't a one-off. The same check failed runs across several other scenarios too: weekend requests, a vague request for a morning slot, a date in the past, a reschedule onto a weekend. The old grader had passed nearly all of them. Read aloud, the sentence sounds fine. A caller would write down the weekday, keep that day free, and turn up on the wrong one.
+
+That single rule took the score below where it started. <Fact id="va-audit" claim />
+
+## Why "both ways" is the point
+
+An audit that only finds false fails is a tuning exercise. It raises the score and makes you feel rigorous. The false passes are the ones that matter, because they are the failures your users meet and your dashboard doesn't show. They're also harder to find, because nothing in a passing run asks to be read.
+
+What I got wrong was the order. I ran the paid baseline first and audited the grader after, so the headline number had to be restated. The weekday check is a few lines of code. Grader tests written before the first paid run, with known-bad sentences the grader must fail, would have caught it before I ever reported a number.
+
+I report the lower number. It's the one I can defend line by line, and the chart shows how I got there, including the steps that flattered the agent.
+
+## What I'd keep
+
+- Pass or fail comes from code. The judge never decides.
+- Save every transcript, so a grader fix costs nothing to apply.
+- Audit one rule at a time and record the score after each, so every point of movement has a reason next to it.
+- Keep crashed and invalid runs visible and labelled, never deleted.
+- Look hardest at the runs that passed.
+
+The harness, the saved results and the rest of the agent are in [the voice agent case study](/work/voice-agent-evals-rag).
