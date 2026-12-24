@@ -26,8 +26,10 @@ interface Props {
 	caption?: string | undefined;
 	/** Fact ids the chart's numbers come from (for the facts gate). */
 	facts?: readonly string[] | undefined;
+	/** Keep the chart at least this wide (px) so its labels stay legible on phones (Figure). */
+	minWidth?: number | undefined;
 }
-const { title, options, rows, columns, caption, facts = [] } = Astro.props;
+const { title, options, rows, columns, caption, facts = [], minWidth } = Astro.props;
 const svg = renderPlot({
 	width: 640,
 	height: 280,
@@ -37,7 +39,7 @@ const svg = renderPlot({
 	ariaLabel: title,
 });
 ---
-<Figure caption={caption} altSummary="Data table">
+<Figure caption={caption} altSummary="Data table" minWidth={minWidth} label={title}>
 	<div class="plot-wrap" set:html={svg} data-facts={facts.join(" ") || undefined} />
 	<table slot="alt">
 		<caption class="sr-only">{title}</caption>

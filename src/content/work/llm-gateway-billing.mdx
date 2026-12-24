@@ -57,6 +57,7 @@ The metering underneath had holes of its own. Streamed completion tokens were co
 Reserve, call, settle. Before the provider is called, the gateway prices the worst case R: an upper bound on the prompt’s tokens plus the `max_tokens` it sends. If the client set none, the gateway injects a default, so the bound is real; the cost is that a very long answer can stop at the cap.
 
 <Diagram
+	minWidth={640}
 	src="gateway-billing.d2"
 	layout="elk"
 	title="A request reserves its worst case in Postgres, calls the provider, then settles the real cost or releases the hold; a sweeper releases holds whose process died. Every step writes balanced entries to the ledger."

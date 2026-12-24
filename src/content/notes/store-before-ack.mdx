@@ -35,6 +35,7 @@ The order the inbox uses, in general terms:
 4. Process the stored event afterwards, separately from the request.
 
 <Diagram
+	minWidth={712}
 	src="store-before-ack.d2"
 	title="Two orders for one Stripe webhook: acknowledge then store, where a crash loses the event, and store then acknowledge, where it survives."
 	caption="Top: the success response goes out first, so a crash before the write loses the event and Stripe never retries. Bottom: the event is stored first, duplicates are skipped by key, and processing happens later from the stored row."

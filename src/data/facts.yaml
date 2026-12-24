@@ -348,6 +348,17 @@
     }
   status: verified
 
+- id: rag-budget
+  display: "≤ 250 ms"
+  label: "retrieval p95 budget per voice turn"
+  claim: "Retrieval had a latency budget of p95 ≤ 250 ms per voice turn, measured on my laptop."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L498",
+    }
+  status: verified
+
 - id: rag-corpus
   display: "17 docs"
   claim: "17 clinic documents in 109 chunks; 4 chunks were quarantined at ingest as prompt-injection attempts."

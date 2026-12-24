@@ -2,6 +2,11 @@
 /**
  * Figure: content (image, SVG, table) with a caption and an optional text alternative
  * (slot "alt": shown under a <details> "Text description"). Every diagram and chart needs one.
+ *
+ * `minWidth` (px) keeps a dense diagram or chart from shrinking below that width, so its labels
+ * stay legible on a 390 px phone. The body then scrolls sideways inside the figure (never the
+ * page) and becomes a focusable, labelled region (axe scrollable-region-focusable), so keyboard
+ * users can scroll it too.
  */
 interface Props {
 	caption?: string | undefined;
@@ -9,12 +14,25 @@ interface Props {
 	alt?: string | undefined;
 	wide?: boolean | undefined;
 	altSummary?: string | undefined;
+	/** Minimum rendered width of the content in px; narrower screens scroll inside the figure. */
+	minWidth?: number | undefined;
+	/** Accessible name of the scroll region (required with minWidth; e.g. the chart's title). */
+	label?: string | undefined;
 }
-const { caption, alt, wide = false, altSummary = "Text description" } = Astro.props;
+const { caption, alt, wide = false, altSummary = "Text description", minWidth, label } = Astro.props;
+const scroll = minWidth !== undefined;
+if (scroll && !label) throw new Error("Figure: minWidth needs a label for its scroll region");
 const hasAlt = Boolean(alt) || Astro.slots.has("alt");
 ---
 <figure class:list={["fig", { wide }]}>
-	<div class="fig-body"><slot /></div>
+	<section
+		class:list={["fig-body", { "fig-scroll": scroll }]}
+		style={scroll ? `--fig-min: ${minWidth}px` : undefined}
+		tabindex={scroll ? 0 : undefined}
+		aria-label={scroll ? `${label} (scrolls sideways on narrow screens)` : undefined}
+	>
+		<slot />
+	</section>
 	{caption && <figcaption class="fig-cap">{caption}</figcaption>}
 	{
 		hasAlt && (
@@ -42,6 +60,10 @@ const hasAlt = Boolean(alt) || Astro.slots.has("alt");
 		max-width: 100%;
 		height: auto;
 		margin-inline: auto;
+	}
+	/* minWidth: the content keeps its width, and the figure body scrolls sideways. */
+	.fig-scroll :global(svg) {
+		min-width: var(--fig-min);
 	}
 	.fig-cap {
 		margin-top: var(--s-3);

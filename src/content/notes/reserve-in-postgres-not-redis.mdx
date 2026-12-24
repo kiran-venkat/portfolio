@@ -28,6 +28,7 @@ The usual answer is Redis: one Lua script that reads the balance, compares and d
 I benchmarked both on one wallet, with the real reserve code looping in parallel workers, from <span class="fact" data-fact="gw-bench-table">{bench.prose.minWorkers}</span> to <span class="fact" data-fact="gw-bench-table">{bench.prose.maxWorkers}</span>.<SourceMark id="gw-bench-table" />
 
 <PlotChart
+	minWidth={510}
 	title="Reserve p50 latency by number of concurrent workers on one wallet, Postgres against a Redis Lua counter, log scales"
 	caption="Both axes are logarithmic. Postgres (solid line, round dots) starts near a millisecond and climbs steeply as workers queue for the wallet's locks; the Redis Lua counter (dashed line, square dots) stays far below it."
 	options={bench.options}

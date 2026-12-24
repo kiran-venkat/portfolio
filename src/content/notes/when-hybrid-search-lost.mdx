@@ -9,6 +9,7 @@ facts:
   - rag-corpus
   - rag-hybrid
   - rag-rerank
+  - rag-budget
   - rag-latency
   - rag-test
 ---
@@ -29,6 +30,7 @@ Before the hybrid and reranker runs, I also wrote the decision rule down: a chan
 Paired means every question is scored under both configurations, and I look at the per-question difference. Questions vary a lot in difficulty, and pairing cancels that out, so a small real gain can show up and a lucky one can't hide in the noise. The intervals come from a paired bootstrap over the dev questions.
 
 <PlotChart
+	minWidth={510}
 	title="Paired difference in mean reciprocal rank against vector-only search on the dev split, with confidence intervals"
 	caption="Each dot is the mean per-question difference against vector-only search, and each line is its confidence interval. Zero is the vector-only default. Hybrid search sits entirely below zero; the reranker's interval spans it."
 	options={deltas.options}
@@ -58,7 +60,7 @@ The reason was dull. Vector search alone almost always had the answer somewhere 
 
 The larger reranker did look better at one thing: telling answerable questions from unanswerable ones on dev. But it was far over the latency budget, and that interval still touched zero. I didn't try to rescue it with a quantised build or a smaller pool, because the rule doesn't allow tuning after you've seen the numbers. I wrote down what the rule cost me instead.
 
-On a phone call, latency isn't a detail. <Fact id="rag-latency" claim /> A reranker that slow is silence the caller hears.
+On a phone call, latency isn't a detail. <Fact id="rag-budget" claim /> <Fact id="rag-latency" claim /> A reranker that slow is silence the caller hears.
 
 ## What I got wrong along the way
 

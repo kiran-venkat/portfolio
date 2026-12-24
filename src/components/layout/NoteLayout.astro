@@ -1,7 +1,7 @@
 ---
 /**
  * NoteLayout: a design note (src/content/notes/*.mdx): ProseLayout plus date, tags and the
- * related case study, and a JSON-LD Article. RSS arrives with the notes (S12).
+ * related case study, a JSON-LD Article and the feed's <link rel="alternate"> in the head.
  * The page must set Astro.locals.declaredFacts.
  */
 import type { CollectionEntry } from "astro:content";
@@ -30,6 +30,7 @@ const jsonLd = article({
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 ---
 <ProseLayout title={d.title} description={d.summary} dek={d.summary} facts={declaredFactsFor(d)} active="notes" ogType="article" jsonLd={jsonLd}>
+	<link slot="head" rel="alternate" type="application/rss+xml" title="Kiran RV · Design notes" href="/rss.xml" />
 	<p slot="kicker" class="small-print nl-kicker">Design note · <time datetime={d.date.toISOString()}>{fmt.format(d.date)}</time></p>
 	{
 		(d.tags.length > 0 || d.relatedWork) && (
