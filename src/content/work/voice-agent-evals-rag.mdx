@@ -11,8 +11,171 @@ stack: ["Python", "LiveKit", "Next.js", "PostgreSQL"]
 heroFacts: ["va-audit", "va-evalset", "va-cost"]
 cardFact: rag-test
 pillar: ai-infra
-status: coming-soon
-facts: ["va-tools"]
+diagram: "voice-agent-evals.d2"
+tldr:
+  - "A real-time voice receptionist that books, reschedules and cancels through tool calls, with a Next.js dashboard where a supervisor watches the live call and can take over."
+  - "Its eval harness grades every simulated call in code. When I audited the grader, the pass rate went down, and the lower number is the one I report."
+  - "Clinic questions are answered from retrieved documents. Vector search stayed the default because hybrid search and a reranker lost on held-out questions."
+facts:
+  - va-tools
+  - va-waterfall
+  - va-weekday
+  - rag-corpus
+  - rag-test
+  - rag-hybrid
+  - rag-rerank
+  - rag-latency
+  - va-toolchecks
+  - va-readback
 ---
+import CTAGroup from "../../components/content/CTAGroup.astro";
+import SourceMark from "../../components/content/SourceMark.astro";
+import { voiceWaterfall } from "../../lib/charts/voice-waterfall";
 
-The full case study arrives in a later slice.
+export const waterfall = voiceWaterfall();
+
+## Problem
+
+A voice receptionist has one thing it must never get wrong: it can't tell a caller "you're booked" when nothing was saved. Mine books, reschedules and cancels appointments through <Fact id="va-tools" label />, and a supervisor can watch any call live and take it over.
+
+In a demo it sounded fine. That isn't evidence. I wanted a pass rate I could defend, measured the same way every time, so I could see it move when I changed the prompt, the model or a tool.
+
+## Constraints
+
+- **Real time.** Speech to text, the model and text to speech all run inside one conversational turn. Anything slow on that path is heard as silence.
+- **Non-determinism.** The same scenario can produce a different conversation on every run, so one run per scenario proves very little.
+- **Zero budget.** Paid runs had to be rare and capped. A full run of <Fact id="va-evalset" label /> cost <Fact id="va-cost" />, and I wanted most iterations after that to cost nothing.
+
+## Design
+
+<Diagram
+	src="voice-agent-evals.d2"
+	title="The live call loop with the supervisor dashboard, and the eval harness that runs the same agent in text mode."
+	caption="Top: one live call. Bottom: the eval harness, which runs the same agent without audio. Only code decides pass or fail."
+	steps={[
+		"Live call: the caller's speech is turned into text and sent to the LLM, which has the booking tools.",
+		"The LLM's tool calls read and write real bookings in Postgres; its reply goes through text to speech back to the caller.",
+		"The agent publishes every transcript line, state change and per-turn latency figure to the Next.js supervisor dashboard, which can send a take-over back to pause the agent.",
+		"If the caller asks for a person, the agent hands off with a warm transfer: a human on a phone is dialled into the call.",
+		"Eval harness: an LLM plays a scripted caller persona and talks to the same agent, with the same prompt, model and tools, in text mode.",
+		"The agent's tool calls go to a test database.",
+		"Code graders compare the transcript with what the test database actually holds, and decide pass or fail.",
+		"An LLM judge reads the transcript and scores tone and clarity only.",
+	]}
+/>
+
+The live call runs in a LiveKit room. Deepgram turns the caller's speech into text, Claude answers with the tools available, and Deepgram speaks the reply. Bookings are real rows in Postgres, and the prompt tells the agent to confirm only with the confirmation number the tool returned.
+
+The agent publishes events on the room's data channel, and the Next.js dashboard shows them live: the transcript, the agent's state and each turn's latency (speech to text, the model's first token, the first byte of speech). A supervisor can press Take over and the agent goes quiet. If the caller asks for a person, the agent dials a human into the room over SIP and speaks a handoff summary first.
+
+The eval harness runs the same agent against a test database. Another LLM plays a caller from a written scenario. When the call ends, code graders check what the agent said against what was saved: a confirmation number that was never issued, a date that doesn't match the row, a "you're booked" with nothing behind it.<Sidenote>Text mode means no audio, so the harness grades the conversation and the tool calls. Speech latency is watched on the dashboard, not graded.</Sidenote> An LLM judge reads the transcript too, but only to score tone and clarity, and to flag runs where the simulated caller went off script.
+
+For clinic questions the agent has a retrieval tool over a small corpus: <Fact id="rag-corpus" claim /> When retrieval isn't confident, the agent says it doesn't have that information and offers to connect the caller with a person.
+
+## Key decisions and trade-offs
+
+<DecisionTable
+	caption="Decisions, as line items"
+	rows={[
+		{
+			decision: "The judge never decides pass or fail",
+			over: "an LLM judge that grades the whole call",
+			why: "Trusting one model to grade another model's booking is what I was trying to avoid. Pass or fail comes from code; the judge scores tone and clarity only.",
+			cost: "tone and clarity stay soft scores",
+		},
+		{
+			decision: "Dates, times and numbers are graded in code",
+			over: "asking a model whether the details were right",
+			why: "Parsing dates, times, confirmation codes and phone digits from the transcript and checking them against the saved row is exact and free to rerun.",
+			cost: "a parser for spoken dates to maintain",
+		},
+		{
+			decision: "Invalid caller runs stay visible",
+			over: "dropping runs where the simulated caller broke its script",
+			why: "A run where the caller gave the wrong phone number or leaked its instructions is flagged and shown separately, never deleted. Runs lost to the API running out of credit are marked as infrastructure errors, not agent failures.",
+			cost: "a messier report",
+		},
+		{
+			decision: "Re-grade saved transcripts",
+			over: "re-running the paid conversations after every grader change",
+			why: "Every run stores its transcript and tool calls, so a grader fix is applied to saved runs with no LLM call and no database. The audit below was done that way.",
+			costFact: "va-cost",
+		},
+		{
+			decision: "Vector-only retrieval",
+			over: "hybrid keyword and vector search, or a reranker",
+			why: "Hybrid search lost, and the reranker added nothing measurable while going over the latency budget (table below).",
+			cost: "a choice to re-test if the corpus grows",
+		},
+	]}
+/>
+
+## Results
+
+### The grader audit
+
+After the first full run, I audited the grader one rule at a time and re-graded the saved transcripts after each change. <Fact id="va-audit" claim />
+
+<PlotChart
+	title="Voice agent pass rate after each grader adjustment, in percent"
+	caption="The auditor's adjustments, one rule at a time. Each bar runs from the previous pass rate to the new one. The axis doesn't start at zero."
+	options={waterfall.options}
+	rows={waterfall.rows}
+	columns={[
+		{ key: "step", label: "Adjustment" },
+		{ key: "change", label: "Change (points)", numeric: true },
+		{ key: "rate", label: "Pass rate %", numeric: true },
+	]}
+	facts={["va-waterfall"]}
+/>
+
+Leaving out the runs lost to API credit raised the rate, because those weren't agent failures. Two rules were too strict: one wanted the literal phrase for "no appointments found", and the other counted a question ("…, correct?") as a claim. The safe-handoff rule changed nothing. The fourth rule checks that the weekday the agent says matches the date, and it took the score below the raw figure. <Fact id="va-weekday" claim /> It made the same mistake in every run of that scenario.
+
+I report the lower number. A grader that passes things it shouldn't is the failure I worry about most in evals, and this one was easy to miss because the sentence sounded right when read aloud.
+
+<Callout kind="honesty" title="What this doesn't prove">
+	<p>These are simulated callers in text mode, on a fixed set of scenarios. They test the agent's reasoning and tool use, not how it copes with accents, background noise or interruptions.</p>
+</Callout>
+
+### Retrieval
+
+I labelled a question set for the clinic corpus, split it into dev and held-out test questions, and made each decision on dev.
+
+<div style="overflow-x: auto" tabindex="0" role="region" aria-label="Retrieval options compared">
+<table>
+	<caption class="sr-only">Retrieval options compared on quality and p95 latency</caption>
+	<thead>
+		<tr><th scope="col">Option</th><th scope="col">Measured</th><th scope="col">Outcome</th></tr>
+	</thead>
+	<tbody>
+		<tr><th scope="row" style="vertical-align: top; border-bottom-color: var(--rule)">Vector search</th><td>hit@5 <Fact id="rag-test" mark={false} /> on the held-out test split; p95 <Fact id="rag-latency" mark={false} /> warm</td><td>Kept as the default</td></tr>
+		<tr><th scope="row" style="vertical-align: top; border-bottom-color: var(--rule)">Hybrid (keyword + vector)</th><td><Fact id="rag-hybrid" mark={false} /> mean reciprocal rank against vector on the dev split</td><td>Not adopted: it lost</td></tr>
+		<tr><th scope="row" style="vertical-align: top; border-bottom-color: var(--rule)">Reranker</th><td>no measurable gain on dev; bge p95 <Fact id="rag-rerank" mark={false} /></td><td>Not adopted: over the latency budget</td></tr>
+	</tbody>
+</table>
+</div>
+
+Hybrid search is the usual advice. Here it lost, with a confidence interval below zero, so vector-only stayed. The notes have each row's full figures:<SourceMark id="rag-test" /><SourceMark id="rag-latency" /><SourceMark id="rag-hybrid" /><SourceMark id="rag-rerank" />
+
+## What I'd do differently, and what's next
+
+I'd write the grader's own tests before the first paid run. The weekday check is a few lines of code, and finding it after the baseline meant re-stating the headline number.
+
+I'd also add a small audio-mode set. Text mode skips speech recognition entirely, so it can't catch a misheard name or phone number.
+
+Next:
+
+- **Answer-level faithfulness evals.** Retrieval scores say the right chunk was found, not that the spoken answer stayed true to it. It's the next slice; nothing from it is claimed here.
+- **Validate tool inputs.** <Fact id="va-toolchecks" claim /> Each tool should reject a bad input before it reaches the database.
+- **Read-back on every booking.** <Fact id="va-readback" claim /> Next is reading the details back every time, and grading that it happened.
+
+<Callout kind="finding" title="Open finding">
+	<p>Bad tool inputs are still accepted. This stays open until a new run shows otherwise.</p>
+</Callout>
+
+## See it
+
+- [Watch the walkthrough on Loom](https://www.loom.com/share/b890f6ed4b2244839359e0a9c529a123): a booking, live monitoring, a take-over, a warm transfer and the post-call summary.
+- [Read the code on GitHub](https://github.com/kiran-venkat/voice-agent/tree/9759a892e3e8abd68e359c8ff980698736655c59): the agent, the eval harness, the saved results and the retrieval plan, at the commit these figures come from.
+
+<CTAGroup />

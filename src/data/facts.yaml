@@ -288,7 +288,7 @@
 - id: rag-test
   display: "0.905"
   label: "hit@5 on the held-out test split"
-  claim: "On the held-out test split (105 answerable, 28 unanswerable questions), vector search scored hit@5 0.905, MRR 0.754 and hit@1 0.638."
+  claim: "On the held-out test split (105 answerable, 28 unanswerable questions), vector search scored hit@5 0.905, mean reciprocal rank 0.754 and hit@1 0.638."
   publicSource:
     {
       kind: repo,
@@ -298,8 +298,8 @@
 
 - id: rag-hybrid
   display: "−0.158"
-  label: "MRR change from hybrid search (dev split)"
-  claim: "Hybrid search (RRF) lost on the dev split: MRR 0.625 against vector-only 0.783, a paired difference of −0.158 [95% CI −0.237, −0.085]."
+  label: "Mean-reciprocal-rank change from hybrid search (dev split)"
+  claim: "Hybrid search (RRF) lost on the dev split: mean reciprocal rank 0.625 against vector-only 0.783, a paired difference of −0.158 [95% CI −0.237, −0.085]."
   publicSource:
     {
       kind: repo,
