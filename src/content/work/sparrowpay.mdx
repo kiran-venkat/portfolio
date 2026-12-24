@@ -107,11 +107,11 @@ Billing also needs a screen. I built **Bill Sparrow**, an embeddable React billi
 		},
 		{
 			decision: "Make the audit ledger append-only, with a verified actor",
-			why: "Every billing change is tied to a verified person or system. Updates and deletes are rejected, and the ledger is partitioned by month.",
+			why: "Every billing change is tied to a verified person or system. Updates and deletes are rejected.",
 			cost: "A correction is a new entry, never an edit",
 		},
 		{
-			decision: "Harden outbound delivery after a database failover stalled it",
+			decision: "Harden outbound webhook delivery",
 			why: "Database calls got timeouts, stuck jobs time out and are reclaimed, and producers retry with exponential backoff.",
 			cost: "Timeouts to tune, and retries to watch",
 		},
@@ -144,7 +144,7 @@ These are lessons I took with me.
 
 - **A transactional outbox for side effects.** I’d write the event in the same transaction as the change, then relay it. The change and its event then commit together or not at all.
 - **Business timers in a table.** I’d keep timers in a table swept by a scheduler, with the queue only as an accelerator. A row can be queried and repaired; a delayed job is harder to see.
-- **Tenant scope inside the database.** I’d enforce it with row-level security, not only at the edge, so one missed check in application code can’t cross tenants.
+- **Tenant scope inside the database.** I’d enforce it with row-level security as well as in application code, so isolation is a property of the data layer, not something every query has to remember.
 
 ## Links
 

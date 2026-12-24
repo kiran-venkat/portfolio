@@ -74,7 +74,7 @@ const skills: [string, string][] = [
 				<li>
 					Built a webhook inbox that stores and deduplicates <Fact id="sp-events" mark={false} /> Stripe events a
 					day before acknowledging them, with failed events kept for replay. Hardened outbound delivery
-					(<Fact id="sp-webhooks" mark={false} /> a month) with timeouts, stall recovery and backoff retries.
+					(<Fact id="sp-webhooks" mark={false} /> a month) with timeouts, stuck-job recovery and backoff retries.
 				</li>
 				<li>
 					Designed an append-only PostgreSQL audit ledger (<Fact id="sp-audit" mark={false} /> events) that ties
