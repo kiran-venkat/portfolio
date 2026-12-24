@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, hermeticContext, test } from "./fixtures";
 
 const H1 =
 	"Backend & full stack engineer: payments, billing and AI infrastructure that stay correct at scale.";
@@ -46,7 +46,7 @@ test("every link on home resolves", async ({ page, request }) => {
 test("JS off: a complete page (statement, final figures, finished audit report)", async ({
 	browser,
 }) => {
-	const ctx = await browser.newContext({ javaScriptEnabled: false });
+	const ctx = await hermeticContext(await browser.newContext({ javaScriptEnabled: false }));
 	const page = await ctx.newPage();
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(H1);
@@ -61,7 +61,7 @@ test("JS off: a complete page (statement, final figures, finished audit report)"
 test("reduced motion: final values, nothing armed, hero holds its poster frame", async ({
 	browser,
 }) => {
-	const ctx = await browser.newContext({ reducedMotion: "reduce" });
+	const ctx = await hermeticContext(await browser.newContext({ reducedMotion: "reduce" }));
 	const page = await ctx.newPage();
 	await page.goto("/");
 	await page.waitForTimeout(2500); // past load + idle hydration

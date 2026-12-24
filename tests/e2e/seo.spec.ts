@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const ORIGIN = process.env.SITE_URL ?? "https://kiranrv.pages.dev";
 const PDF = "/kiran-rv-cv.pdf";
@@ -99,7 +99,7 @@ test("GoatCounter (main build): one async script, click events on the CTAs, no c
 	page,
 }) => {
 	test.skip(!PRODUCTION, "GoatCounter loads only in the production build of main");
-	await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
+	// The shared fixture aborts the analytics requests, so this run never counts a visit.
 	await page.goto("/");
 	const gc = page.locator("script[data-goatcounter]");
 	await expect(gc).toHaveCount(1);
@@ -148,11 +148,16 @@ test("/cv print: masthead, footer and theme toggle hidden; link URLs printed", a
 	expect(after).toContain("(https://github.com/kiran-venkat/llm-gateway)");
 });
 
-test("404: an unknown path gets the not-found page with status 404", async ({ page }) => {
-	const res = await page.goto("/no-such-page/");
-	expect(res?.status()).toBe(404);
-	await expect(page.getByRole("heading", { level: 1 })).toContainText("isn’t on the statement");
-	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+test.describe("404", () => {
+	// The browser logs the document's own 404 status; that is the point of this test.
+	test.use({ allowConsoleError: [/status of 404/] });
+
+	test("404: an unknown path gets the not-found page with status 404", async ({ page }) => {
+		const res = await page.goto("/no-such-page/");
+		expect(res?.status()).toBe(404);
+		await expect(page.getByRole("heading", { level: 1 })).toContainText("isn’t on the statement");
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+	});
 });
 
 // S14: every built page carries its own 1200 × 630 card; only the 404 and the kitchen sink fall

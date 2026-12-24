@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const NOTES = [
 	"/notes/reserve-in-postgres-not-redis/",

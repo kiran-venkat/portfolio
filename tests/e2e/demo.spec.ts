@@ -1,12 +1,12 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { simulate, traceHash } from "../../src/lib/sim/overspend";
+import { expect, hermeticContext, test } from "./fixtures";
 
 const DEMO = "/demo/overspend/";
 const SUMMARY_42_500 =
 	"Naive: 500 succeeded, balance −400. Reserve: 100 succeeded, 400 refused, balance 0.";
 
 async function ready(page: Page, url = DEMO) {
-	await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
 	await page.goto(url);
 	await expect(page.locator(".od")).toHaveAttribute("data-hydrated", "true");
 }
@@ -146,7 +146,7 @@ test.describe("overspend demo", () => {
 	});
 
 	test("JS off: the summary and the table are still there", async ({ browser }) => {
-		const ctx = await browser.newContext({ javaScriptEnabled: false });
+		const ctx = await hermeticContext(await browser.newContext({ javaScriptEnabled: false }));
 		const page = await ctx.newPage();
 		await page.goto(DEMO);
 		await expect(page.locator(".dp-noscript")).toContainText(SUMMARY_42_500);
