@@ -3,12 +3,12 @@
 
 export interface Posting {
 	side: "Dr" | "Cr";
-	account: "customer_available" | "customer_reserved" | "revenue_usage";
+	account: "customer_available" | "customer_reserved" | "revenue_usage" | "grants" | "write_off";
 	amount: string;
 }
 
 export interface JournalShape {
-	kind: "Reserve" | "Settle" | "Release";
+	kind: "Grant" | "Reserve" | "Settle" | "Settle, overrun" | "Release";
 	when: string;
 	formula: Posting[];
 }

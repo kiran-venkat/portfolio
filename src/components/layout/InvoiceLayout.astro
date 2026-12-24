@@ -56,6 +56,8 @@ const {
 const markNo = (id: string) => facts.indexOf(id) + 1;
 const lead = fact(amountDue);
 const dueFacts = due.map((id) => fact(id));
+/** Character count of a display figure, so CSS can shrink a long one ("81% → 72%") to fit its box. */
+const figLen = (display: string) => `--fig-len: ${Math.max([...display].length, 1)}`;
 const ref = (id: string) => {
 	const n = markNo(id);
 	if (n === 0) throw new Error(`InvoiceLayout: fact ${id} is not in facts[]`);
@@ -80,7 +82,10 @@ const ref = (id: string) => {
 			<h1 class="serif">{title}</h1>
 			<a class="amount-due" href="#due-title">
 				<span class="small-print">Amount due</span>
-				<span class="ad-fig serif" style={`view-transition-name: case-${slug}-fig`} data-fact={lead.id}
+				<span
+					class="ad-fig serif"
+					style={`view-transition-name: case-${slug}-fig; ${figLen(lead.display)}`}
+					data-fact={lead.id}
 					>{lead.display}</span
 				>
 				<span class="ad-label">{lead.label}</span>
@@ -144,7 +149,7 @@ const ref = (id: string) => {
 									<sup>{ref(f.id)}</sup>
 								</a>
 							</dt>
-							<dd class:list={[i === 0 ? "serif" : "mono"]}>
+							<dd class:list={[i === 0 ? "serif" : "mono"]} style={i === 0 ? figLen(f.display) : undefined}>
 								<span data-count data-fact={f.id}>{f.display}</span>
 							</dd>
 						</div>
@@ -219,6 +224,8 @@ const ref = (id: string) => {
 		min-height: 24px;
 	}
 	.iv-title-row {
+		/* The amount-due figure sizes against this row (cqi), so a long figure shrinks to fit. */
+		container-type: inline-size;
 		display: grid;
 		grid-template-columns: 1fr auto;
 		gap: var(--s-6);
@@ -233,18 +240,24 @@ const ref = (id: string) => {
 		padding: var(--s-3) var(--s-4);
 		border: 1.5px solid var(--ink);
 		text-decoration: none;
-		max-width: 220px;
+		/* At least 220px, wider only when the figure needs it; the label wraps to the box. */
+		width: fit-content;
+		min-width: 220px;
+		max-width: 100%;
 	}
 	.amount-due:hover {
 		border-color: var(--accent);
 	}
 	.ad-fig {
-		font-size: 4.5rem;
+		/* 4.5rem, unless the figure is too long to fit in 40% of the row (≈ 0.5em a character). */
+		font-size: min(4.5rem, calc((40cqi - 2.5rem) / (var(--fig-len, 1) * 0.5)));
 		line-height: 0.85;
 		color: var(--credit);
 		white-space: nowrap;
 	}
 	.ad-label {
+		contain: inline-size;
+		justify-self: stretch;
 		font-size: var(--t-micro);
 		color: var(--ink-2);
 	}
@@ -340,6 +353,7 @@ const ref = (id: string) => {
 		line-height: 1.55;
 	}
 	.due-list {
+		container-type: inline-size;
 		margin: 0;
 	}
 	.due-row {
@@ -355,6 +369,19 @@ const ref = (id: string) => {
 		font-size: var(--t-small);
 		max-width: 34ch;
 	}
+	/* The lead figure is big: keep its label readable, and let the figure drop below it when both don't fit. */
+	@media (min-width: 761px) {
+		.due-row.lead {
+			flex-wrap: wrap;
+		}
+		.due-row.lead dt {
+			flex: 1 1 14ch;
+			min-width: min(14ch, 100%);
+		}
+		.due-row.lead dd {
+			margin-left: auto;
+		}
+	}
 	.due-row dd {
 		margin: 0;
 		font-size: 1.75rem;
@@ -362,7 +389,8 @@ const ref = (id: string) => {
 		white-space: nowrap;
 	}
 	.due-row.lead dd {
-		font-size: clamp(5rem, 3.5rem + 6vw, 9rem);
+		/* Never wider than the list column (≈ 0.5em a character). */
+		font-size: min(clamp(5rem, 3.5rem + 6vw, 9rem), calc(100cqi / (var(--fig-len, 1) * 0.5)));
 		line-height: 0.85;
 		color: var(--credit);
 	}
@@ -396,6 +424,9 @@ const ref = (id: string) => {
 		.amount-due {
 			justify-items: start;
 			text-align: left;
+		}
+		.ad-fig {
+			font-size: min(4.5rem, calc((100cqi - 2.5rem) / (var(--fig-len, 1) * 0.5)));
 		}
 		.due {
 			grid-template-columns: 1fr;

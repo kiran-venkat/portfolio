@@ -6,7 +6,7 @@
  *
  *   <Fact id="sp-subs" />                → 775K+¹
  *   <Fact id="sp-subs" label />          → 775K+ subscriptions on the platform¹
- *   <Fact id="gw-500-100" claim />       → the exact claim sentence
+ *   <Fact id="gw-500-100" claim />       → the exact claim sentence (its mark shows only the source)
  *   <Fact id="sp-subs" mark={false} />   → no source mark (when a mark sits nearby)
  */
 import { fact } from "../../lib/facts";
@@ -28,7 +28,7 @@ if (declared && !declared.includes(id)) {
 }
 const text = claim ? f.claim : label && f.label ? `${f.display} ${f.label}` : f.display;
 ---
-<span class="fact" data-fact={id}>{text}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} />}
+<span class="fact" data-fact={id}>{text}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} sourceOnly={claim} />}
 
 <style>
 	.fact {

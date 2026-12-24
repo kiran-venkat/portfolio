@@ -1,0 +1,25 @@
+# LLM gateway billing: reserve → provider → settle or release, with the sweeper for crashed holds.
+# Generic names only; mirrors docs/plans/usage-billing.md §3.1 of the public llm-gateway repo.
+direction: down
+
+request: "Request\n(after auth, rate limit, cache)"
+reserve: "Reserve worst case R\none Postgres transaction"
+refused: "Refused: insufficient_credits\nnothing sent, nothing owed"
+provider: "Provider call\nstreamed, aborts on disconnect"
+settle: "Settle actual cost A\nA to revenue, R − A back"
+release: "Release R\nnothing charged"
+sweeper: "Sweeper\nexpires overdue holds"
+ledger: "Ledger in Postgres\nbalance ≥ min_balance" {
+  shape: cylinder
+}
+
+request -> reserve
+reserve -> refused: "can't cover R"
+reserve -> provider: "hold placed"
+provider -> settle: "stream ends,\nfails midway or\nclient leaves"
+provider -> release: "error before\nfirst token"
+sweeper -> release: "process died\nbefore settle"
+
+reserve -> ledger: {style.stroke-dash: 3}
+settle -> ledger: "balanced entries" {style.stroke-dash: 3}
+release -> ledger: {style.stroke-dash: 3}
