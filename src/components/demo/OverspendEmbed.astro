@@ -1,0 +1,305 @@
+---
+/**
+ * OverspendEmbed: the small instance of the overspend demo for the gateway case study (#demo).
+ * Two mini ledgers, one Fire button, the live summary and a link to the full demo. No React:
+ * it drives the same Player, LaneView and DotGrid as /demo/overspend from a bundled module
+ * script (about 7 KB gz), so the case study stays inside its 50 KB budget. Before the script
+ * runs (or with JS off) it shows the opening state, and the link to the full page still works.
+ */
+import { describeSummary, simulate } from "../../lib/sim/overspend";
+import { DEMO_DEFAULTS, demoQuery } from "../../lib/sim/url";
+import { credits } from "./player";
+import "./overspend-demo.css";
+
+interface Props {
+	/** Heading level inside the host page. */
+	headingLevel?: 2 | 3 | undefined;
+}
+const { headingLevel = 3 } = Astro.props;
+const H = `h${headingLevel}` as "h2" | "h3";
+const p = DEMO_DEFAULTS;
+const run = simulate({ seed: p.seed, n: p.n, costMode: p.cost });
+const credits0 = run.params.walletCredits;
+const lanes = [
+	{ lane: "naive", label: "check, then charge" },
+	{ lane: "reserve", label: "reserve, then settle" },
+] as const;
+---
+<div class="oe" data-embed data-seed={p.seed} data-n={p.n} data-cost={p.cost}>
+	<header class="oe-head">
+		<H class="serif oe-title">Try to overspend this wallet.</H>
+		<p class="oe-dek">
+			{p.n} requests hit one {credits0}-credit wallet at once. Left, a naive check-then-charge; right,
+			reserve then settle. A seeded simulation (seed {p.seed}).
+		</p>
+	</header>
+	<div class="oe-panes">
+		{
+			lanes.map(({ lane, label }) => (
+				<div class={`oe-pane oe-${lane}`} data-embed-lane={lane}>
+					<p class="small-print oe-label">{label}</p>
+					<p class="oe-bal mono">
+						<span data-od="balance">{credits(credits0)}</span>
+						<small> cr</small>
+					</p>
+					<div class="oe-meter" aria-hidden="true">
+						<div class="od-meter-track">
+							<div class="od-meter-neg">
+								<i data-od="fill-neg" />
+							</div>
+							<div class="od-meter-pos">
+								<i data-od="fill-pos" />
+							</div>
+						</div>
+					</div>
+					<div class="oe-grid">
+						<canvas
+							data-od="canvas"
+							role="img"
+							aria-label={`${p.n} requests, one dot each, none fired yet.`}
+						/>
+						<div class="oe-final" aria-hidden="true">
+							<span
+								class={`stamp ${run.summary[lane].finalBalance < 0 ? "stamp-refused" : "stamp-paid"}`}
+							>
+								{run.summary[lane].finalBalance < 0 ? "overdrawn ✕" : "balanced ✓"}
+							</span>
+						</div>
+					</div>
+				</div>
+			))
+		}
+	</div>
+	<div class="oe-foot">
+		<button type="button" class="oe-fire" data-embed-fire hidden>
+			<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5v9l7-4.5z" fill="currentColor"></path></svg>
+			<span data-embed-fire-label>Fire {p.n} requests</span>
+		</button>
+		<p class="oe-summary" role="status" aria-live="polite" aria-atomic="true" data-embed-summary></p>
+		<noscript><p class="oe-summary">{describeSummary(run.summary)}</p></noscript>
+		<a class="text-link oe-more" href={`/demo/overspend${demoQuery(p)}`}>
+			Open the full demo: your own N and seed, step by step, with the journal{"\u00a0"}<span aria-hidden="true">→</span>
+		</a>
+	</div>
+</div>
+
+<script>
+	import { describeSummary, type Lane, simulate } from "../../lib/sim/overspend";
+	import { parseDemoParams } from "../../lib/sim/url";
+	import { LaneView } from "./lane-view";
+	import { Player } from "./player";
+
+	const LANES: Lane[] = ["naive", "reserve"];
+
+	for (const root of document.querySelectorAll<HTMLElement>("[data-embed]")) {
+		const params = parseDemoParams(
+			`?n=${root.dataset.n}&seed=${root.dataset.seed}&cost=${root.dataset.cost}`,
+		);
+		const result = simulate({ seed: params.seed, n: params.n, costMode: params.cost });
+		const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const fire = root.querySelector<HTMLButtonElement>("[data-embed-fire]");
+		const fireLabel = root.querySelector<HTMLElement>("[data-embed-fire-label]");
+		const summary = root.querySelector<HTMLElement>("[data-embed-summary]");
+		const views = {} as Record<Lane, LaneView>;
+		const player = new Player(result, {
+			reset(state) {
+				for (const lane of LANES) views[lane]?.reset(player.result, state);
+			},
+			frame(state, changed) {
+				for (const [lane, id] of changed) views[lane]?.grid.mark(id);
+				for (const lane of LANES) views[lane]?.frame(player.result, state);
+			},
+			status(s) {
+				root.dataset.status = s;
+				if (summary) summary.textContent = s === "done" ? describeSummary(player.result.summary) : "";
+				if (fireLabel) fireLabel.textContent = s === "playing" ? "Firing…" : s === "done" ? "Fire again" : `Fire ${params.n} requests`;
+				if (fire) fire.disabled = s === "playing";
+				if (s !== "playing") {
+					for (const lane of LANES) {
+						const c = root.querySelector(`[data-embed-lane="${lane}"] canvas`);
+						c?.setAttribute("aria-label", views[lane].describe(player.state.lanes[lane], params.n));
+					}
+				}
+			},
+		});
+		for (const lane of LANES) {
+			const el = root.querySelector<HTMLElement>(`[data-embed-lane="${lane}"]`);
+			if (!el) continue;
+			views[lane] = new LaneView(el, lane, () => player.state, () => mq.matches);
+			views[lane].setScale(result);
+			views[lane].layout(result);
+			views[lane].reset(result, player.state);
+		}
+		new ResizeObserver(() => {
+			for (const lane of LANES) {
+				views[lane].layout(result);
+				views[lane].reset(result, player.state);
+			}
+		}).observe(root);
+		new MutationObserver(() => {
+			for (const lane of LANES) {
+				views[lane].grid.readColours();
+				views[lane].grid.redraw();
+			}
+		}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+		if (fire) {
+			fire.hidden = false;
+			fire.addEventListener("click", () => {
+				if (mq.matches) player.jumpToEnd();
+				else player.fire();
+			});
+		}
+		root.dataset.embedReady = "true";
+	}
+</script>
+
+<style>
+	.oe {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-6) 0;
+		padding: var(--s-5);
+		background: var(--paper-2);
+		border: 1px solid var(--rule-2);
+	}
+	.oe-title {
+		margin: 0;
+		font-size: var(--t-h3);
+		line-height: 1.05;
+		font-weight: 400;
+	}
+	.oe-dek {
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-small);
+		line-height: 1.55;
+		color: var(--ink-2);
+	}
+	.oe-panes {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+	.oe-pane {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		min-width: 0;
+		padding: var(--s-3);
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+	}
+	.oe-label {
+		margin: 0;
+	}
+	.oe-bal {
+		margin: 0;
+		font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+		line-height: 1;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	.oe-bal small {
+		font-size: 0.45em;
+		color: var(--ink-3);
+	}
+	.oe-pane[data-negative="true"] .oe-bal {
+		color: var(--refused);
+	}
+	.oe-meter .od-meter-track {
+		height: 8px;
+	}
+	.oe-grid {
+		position: relative;
+	}
+	.oe-grid canvas {
+		display: block;
+		width: 100%;
+		height: 120px;
+	}
+	.oe-final {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		pointer-events: none;
+		opacity: 0;
+	}
+	.oe-final .stamp {
+		font-size: clamp(11px, 0.6rem + 0.5vw, 15px);
+		padding: 3px 10px;
+		border-width: 2.5px;
+		background: color-mix(in oklab, var(--paper) 82%, transparent);
+		transform: rotate(-8deg);
+	}
+	.oe[data-status="done"] .oe-final {
+		opacity: 1;
+	}
+	.oe[data-status="done"] .oe-final .stamp {
+		animation: od-stamp 380ms var(--ease-stamp) both;
+	}
+	.oe-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+	.oe-fire {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--ink);
+		border-radius: 999px;
+		background: var(--paper);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-small);
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.oe-fire[hidden] {
+		display: none;
+	}
+	.oe-fire:hover:not(:disabled) {
+		background: var(--ink);
+		color: var(--paper);
+	}
+	.oe-fire:disabled {
+		cursor: progress;
+		opacity: 0.7;
+	}
+	.oe-fire svg {
+		width: 14px;
+		height: 14px;
+	}
+	.oe-summary {
+		flex: 1 1 100%;
+		margin: 0;
+		font-family: var(--font-serif);
+		font-size: 1.25rem;
+		line-height: 1.3;
+	}
+	.oe-summary:empty {
+		display: none;
+	}
+	.oe-more {
+		font-size: var(--t-small);
+	}
+	@media (max-width: 560px) {
+		.oe {
+			padding: var(--s-3);
+		}
+		.oe-panes {
+			gap: var(--s-2);
+		}
+		.oe-pane {
+			padding: var(--s-2);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.oe[data-status="done"] .oe-final .stamp {
+			animation: none;
+		}
+	}
+</style>

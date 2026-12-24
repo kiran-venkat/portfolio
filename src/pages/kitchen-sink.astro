@@ -17,6 +17,7 @@ import PlotChart from "../components/content/PlotChart.astro";
 import ProofStrip from "../components/content/ProofStrip.astro";
 import SourceList from "../components/content/SourceList.astro";
 import TLDR from "../components/content/TLDR.astro";
+import OverspendEmbed from "../components/demo/OverspendEmbed.astro";
 import ProseSample from "../components/kitchen/ProseSample.mdx";
 import BaseLayout from "../components/layout/BaseLayout.astro";
 import AuditReport from "../components/signature/AuditReport.astro";
@@ -109,6 +110,11 @@ const swatches = [
 	</PillarSection>
 
 	<div class="wrap ks">
+		<section class="ks-sec" aria-labelledby="ks-embed">
+			<h2 id="ks-embed" class="ks-h serif">OverspendEmbed (case-study demo, vanilla script)</h2>
+			<p class="small-print">The full React demo lives on /demo/overspend.</p>
+			<OverspendEmbed />
+		</section>
 		<section class="ks-sec" aria-labelledby="ks-prose">
 			<h2 id="ks-prose" class="ks-h serif">Fact, SourceMark, Sidenote (MDX prose), d2 fence</h2>
 			<div class="ks-sheet">
