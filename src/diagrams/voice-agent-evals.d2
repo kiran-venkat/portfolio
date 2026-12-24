@@ -1,0 +1,50 @@
+# Voice agent case study: the live call (top) and the eval harness (bottom). Generic labels.
+direction: down
+
+# Larger text than D2's default, so the figure stays legible when scaled to the column.
+**.style.font-size: 22
+(** -> **)[*].style.font-size: 20
+(** <-> **)[*].style.font-size: 20
+
+call: Live call {
+  style.font-size: 28
+  caller: Caller
+  stt: Speech to text
+  llm: "LLM + tools"
+  tts: "Text to speech\n→ caller"
+  db: Bookings {
+    shape: cylinder
+  }
+  dash: "Next.js dashboard\ntranscript · latency\ntake over" {
+    shape: page
+  }
+  human: "Human\n(warm transfer)"
+
+  caller -> stt: speech
+  stt -> llm: text
+  llm -> tts: reply
+  llm -> db: tool calls
+  llm <-> dash: events
+  llm -> human: hand off
+}
+
+evals: Eval harness (text mode) {
+  style.font-size: 28
+  persona: "Simulated caller\n(LLM persona)"
+  agent: "Same agent\nprompt · model · tools"
+  testdb: Test database {
+    shape: cylinder
+  }
+  judge: "LLM judge\ntone, clarity only"
+  graders: "Code graders\npass / fail"
+
+  persona <-> agent: turns
+  agent -> testdb: tool calls
+  agent -> judge: transcript
+  agent -> graders: transcript
+  testdb -> graders: what was saved
+}
+
+call -> evals: "same agent, no audio" {
+  style.stroke-dash: 4
+}
