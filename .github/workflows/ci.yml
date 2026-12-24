@@ -17,7 +17,11 @@ concurrency:
 
 env:
   # Repo variables override these if the Pages project name or the domain changes.
-  SITE_URL: ${{ vars.SITE_URL || 'https://kiranrv.pages.dev' }}
+  # A PR build uses its own branch alias as the site URL, so the preview's absolute og:image and
+  # canonical URLs point at the preview itself and its OG cards can be checked in a card validator
+  # before merge (S14). Branch names follow the s<N>-<name> convention ([a-z0-9-]), which is
+  # exactly Cloudflare's alias form.
+  SITE_URL: ${{ github.event_name == 'pull_request' && format('https://{0}.{1}.pages.dev', github.head_ref, vars.CF_PAGES_PROJECT || 'kiranrv') || vars.SITE_URL || 'https://kiranrv.pages.dev' }}
   CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kiranrv' }}
   # GoatCounter loads only in the production build of main (src/lib/analytics.ts); PR and
   # preview builds leave it out, so previews never count. Job-wide, so the e2e tests see it too.
