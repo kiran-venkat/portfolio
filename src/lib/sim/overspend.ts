@@ -96,7 +96,8 @@ export const DEFAULTS = {
 } as const satisfies Omit<SimParams, "seed" | "n">;
 
 export const N_MAX = 1000;
-const VARIABLE_MAX_BOUND = 5;
+/** In variable-price mode a request holds 1 … this many credits and uses less. */
+export const VARIABLE_MAX_BOUND = 5;
 
 export function resolveParams(input: SimInput): SimParams {
 	const n = Math.trunc(input.n);

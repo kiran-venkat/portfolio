@@ -173,3 +173,32 @@ describe("speed", () => {
 		expect(median).toBeLessThan(5);
 	});
 });
+
+describe("demo URL state", () => {
+	it("round-trips and clamps", async () => {
+		const { parseDemoParams, demoQuery, newSeed, DEMO_DEFAULTS } = await import(
+			"../../src/lib/sim/url"
+		);
+		expect(parseDemoParams("")).toEqual(DEMO_DEFAULTS);
+		expect(parseDemoParams("?n=500&seed=42&cost=fixed")).toEqual({
+			n: 500,
+			seed: 42,
+			cost: "fixed",
+		});
+		expect(parseDemoParams("?n=7&seed=-3&cost=variable")).toEqual({
+			n: 50,
+			seed: 0,
+			cost: "variable",
+		});
+		expect(parseDemoParams("?n=5000&seed=1e9&cost=x")).toEqual({
+			n: 1000,
+			seed: 42,
+			cost: "fixed",
+		});
+		const p = { n: 320, seed: 77, cost: "variable" as const };
+		expect(parseDemoParams(demoQuery(p))).toEqual(p);
+		expect(demoQuery(p)).toBe("?n=320&seed=77&cost=variable");
+		expect(newSeed(() => 0.5, 42)).not.toBe(42);
+		expect(newSeed(() => 0, 0)).toBe(1);
+	});
+});

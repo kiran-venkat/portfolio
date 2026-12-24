@@ -5,6 +5,7 @@ const routes = [
 	"/",
 	"/kitchen-sink/",
 	"/cv/",
+	"/demo/overspend/",
 	"/work/llm-gateway-billing/",
 	"/work/sparrowpay/",
 	"/work/voice-agent-evals-rag/",

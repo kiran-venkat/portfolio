@@ -1,7 +1,6 @@
 ---
 /**
- * Header (the masthead): brand, nav Work · How it works · Notes · CV, theme toggle.
- * Demo joins the nav when it exists (S10).
+ * Header (the masthead): brand, nav Work · How it works · Demo · Notes · CV, theme toggle.
  */
 
 import { site } from "../../data/site";
@@ -15,6 +14,7 @@ const { active = "home" } = Astro.props;
 const items: { key: NavKey | "how"; label: string; href: string; narrowHide?: boolean }[] = [
 	{ key: "work", label: "Work", href: "/#pillar-billing" },
 	{ key: "how", label: "How it works", href: "/#journey", narrowHide: true },
+	{ key: "demo", label: "Demo", href: "/demo/overspend" },
 	{ key: "notes", label: "Notes", href: "/notes/" },
 	{ key: "cv", label: "CV", href: site.cvPath },
 ];

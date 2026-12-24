@@ -32,6 +32,7 @@ facts:
 ---
 
 import CTAGroup from "../../components/content/CTAGroup.astro";
+import OverspendEmbed from "../../components/demo/OverspendEmbed.astro";
 
 export const repo = "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935";
 
@@ -198,9 +199,7 @@ Each line links to the row of the repo’s results table it comes from, and each
 
 <section id="demo" aria-label="Overspend demo">
 
-<Callout kind="note" title="Interactive demo coming">
-	Fire a burst of requests at a small wallet and watch a naive check-then-charge overspend, while reserve and settle refuse the extra requests at the door.
-</Callout>
+<OverspendEmbed />
 
 </section>
 

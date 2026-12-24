@@ -1,11 +1,10 @@
 ---
 /**
  * DemoTeaser: pillar 1's pointer to the overspend demo (plan §7), set as a small two-column form:
- * the same burst of requests posted to two ledgers. Static, zero JS. The demo itself is a later slice;
- * until the demo ships (S10) the link goes to the gateway case study's demo anchor.
+ * the same burst of requests posted to two ledgers. Static, zero JS. The link opens /demo/overspend (S10).
  */
 interface Props { href?: string }
-const { href = '/work/llm-gateway-billing#demo' } = Astro.props;
+const { href = '/demo/overspend' } = Astro.props;
 ---
 <aside class="wrap demo" aria-labelledby="demo-title">
   <div class="demo-form">
