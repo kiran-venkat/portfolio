@@ -1,0 +1,73 @@
+---
+title: "When hybrid search and a reranker lost"
+date: 2026-12-24
+summary: "Hybrid search and a reranker are the default advice for RAG. On my voice agent's labelled questions, both lost to plain vector search."
+tags: ["rag", "retrieval", "evals"]
+relatedWork: voice-agent-evals-rag
+chart: retrieval-deltas
+facts:
+  - rag-corpus
+  - rag-hybrid
+  - rag-rerank
+  - rag-latency
+  - rag-test
+---
+import { retrievalDeltas } from "../../lib/charts/retrieval-deltas";
+
+export const deltas = retrievalDeltas();
+
+My voice agent answers clinic questions, such as opening hours, prices and what to bring to a blood test, from a small set of documents. <Fact id="rag-corpus" claim /> Retrieval has to find the right chunk before the model can say anything true.
+
+Every guide I read said the same thing: vector search misses exact terms, so add keyword search and fuse the two, then put a cross-encoder reranker on top. My own architecture sketch had both in the pipeline before I had measured anything. I was going to build the recommended stack and call it done.
+
+## Deciding with numbers instead
+
+I labelled a question set for the corpus and split it into dev and held-out test questions. Every decision was made on dev. Test was run once per final configuration, after the decisions were committed.
+
+Before the hybrid and reranker runs, I also wrote the decision rule down: a change becomes the default only if it stays within the latency and context budgets, and the confidence interval of its paired difference against the current default lies entirely above zero. Otherwise the simpler option stays.
+
+Paired means every question is scored under both configurations, and I look at the per-question difference. Questions vary a lot in difficulty, and pairing cancels that out, so a small real gain can show up and a lucky one can't hide in the noise. The intervals come from a paired bootstrap over the dev questions.
+
+<PlotChart
+	title="Paired difference in mean reciprocal rank against vector-only search on the dev split, with confidence intervals"
+	caption="Each dot is the mean per-question difference against vector-only search, and each line is its confidence interval. Zero is the vector-only default. Hybrid search sits entirely below zero; the reranker's interval spans it."
+	options={deltas.options}
+	rows={deltas.tableRows}
+	columns={[
+		{ key: "config", label: "Challenger" },
+		{ key: "delta", label: "Paired difference", numeric: true },
+		{ key: "ci", label: "Confidence interval", numeric: true },
+		{ key: "outcome", label: "Outcome" },
+	]}
+	facts={["rag-hybrid", "rag-rerank"]}
+/>
+
+## Hybrid lost
+
+<Fact id="rag-hybrid" claim />
+
+That isn't "didn't help": the whole interval sits below zero. The questions that got worse explained why. They are spoken questions, so they're full of filler words, split words from speech recognition and paraphrase. Keyword search matched generic words in the wrong chunk, and "physio" didn't stem to "physiotherapy". Fusing the two rankings with equal weight pulled a good ranking towards a much worse one. Hybrid was clearly worse on the test split too, so it wasn't a dev fluke.
+
+The lesson I took is narrow: keyword search hurts on spoken, paraphrased questions over a small corpus. Not that keyword search is useless. I also didn't tune the keyword side after reading those failures, because that would have been fitting the fix to the dev set.
+
+## The reranker didn't help either
+
+<Fact id="rag-rerank" claim />
+
+The reason was dull. Vector search alone almost always had the answer somewhere in its candidate pool, so the reranker could only reorder chunks that were already there. On a corpus this small, ranking was mostly solved before the reranker arrived.
+
+The larger reranker did look better at one thing: telling answerable questions from unanswerable ones on dev. But it was far over the latency budget, and that interval still touched zero. I didn't try to rescue it with a quantised build or a smaller pool, because the rule doesn't allow tuning after you've seen the numbers. I wrote down what the rule cost me instead.
+
+On a phone call, latency isn't a detail. <Fact id="rag-latency" claim /> A reranker that slow is silence the caller hears.
+
+## What I got wrong along the way
+
+Not everything went to plan. For chunking, the decision rule I first wrote missed a context budget the plan already had, and the default had to be amended after the test numbers were in. The amendment used only that earlier constraint, and the log says so. A chunking strategy that won on dev didn't replicate on test. Both stay in the plan as they happened, not tidied away.
+
+## What stayed
+
+Vector search on its own. <Fact id="rag-test" claim /> It's the simplest configuration I tried and the fastest, and nothing I added beat it by a margin I could defend. Retrieval evals use no LLM, so every comparison was free to rerun.
+
+I'm not saying hybrid search and rerankers are bad. On a large corpus full of exact product codes and names, I'd expect them to earn their place. I'm saying the default advice is a hypothesis. A labelled set, paired differences and confidence intervals are cheap enough to test it on your own data before you build it in.
+
+The full retrieval plan and its review log are in [the voice agent case study](/work/voice-agent-evals-rag) and the repo.

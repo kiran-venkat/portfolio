@@ -1,0 +1,90 @@
+---
+title: "Reserve credits in Postgres, not Redis"
+date: 2026-12-24
+summary: "Redis was far faster in my benchmark, and I still put the credit reserve in Postgres. Under load Postgres gets slower; with Redis, money can go missing."
+tags: ["payments", "postgres", "concurrency"]
+relatedWork: llm-gateway-billing
+chart: reserve-bench
+facts:
+  - gw-bench-table
+  - gw-wallet-tput
+  - gw-reserve-cost
+  - gw-guess
+  - gw-mixed
+---
+import SourceMark from "../../components/content/SourceMark.astro";
+import { reserveBench } from "../../lib/charts/reserve-bench";
+
+export const bench = reserveBench();
+
+My LLM gateway sells prepaid credits. A tenant tops up, every model call spends some, and one rule matters more than the rest: nobody spends credit they don't have. The catch is that you only learn what a call cost after the provider answers, and by then the provider has already been paid.
+
+So before each provider call, the gateway reserves an upper bound of the price: the prompt plus the `max_tokens` it sends, priced at the current tier. When the response comes back, it settles the real amount and releases the rest. The reserve sits on the request path, so the caller waits for it. The question was where it should live.
+
+## Two candidates
+
+The usual answer is Redis: one Lua script that reads the balance, compares and decrements, atomically, in well under a millisecond. The other was Postgres: one transaction that locks the tenant's ledger accounts in a fixed order, posts a reserve journal entry and inserts a reservation row. A trigger on the posting applies the balance change and refuses it if the balance would drop below the wallet's minimum.
+
+I benchmarked both on one wallet, with the real reserve code looping in parallel workers, from <span class="fact" data-fact="gw-bench-table">{bench.prose.minWorkers}</span> to <span class="fact" data-fact="gw-bench-table">{bench.prose.maxWorkers}</span>.<SourceMark id="gw-bench-table" />
+
+<PlotChart
+	title="Reserve p50 latency by number of concurrent workers on one wallet, Postgres against a Redis Lua counter, log scales"
+	caption="Both axes are logarithmic. Postgres (solid line, round dots) starts near a millisecond and climbs steeply as workers queue for the wallet's locks; the Redis Lua counter (dashed line, square dots) stays far below it."
+	options={bench.options}
+	rows={bench.tableRows}
+	columns={[
+		{ key: "workers", label: "Workers", numeric: true },
+		{ key: "pg", label: "Postgres reserve p50 (ms)", numeric: true },
+		{ key: "redis", label: "Redis Lua reserve p50 (ms)", numeric: true },
+		{ key: "pgPairs", label: "Postgres pairs/s", numeric: true },
+		{ key: "redisPairs", label: "Redis pairs/s", numeric: true },
+	]}
+	facts={["gw-bench-table"]}
+/>
+
+Redis won on speed by a wide margin. On throughput it was about <span class="fact" data-fact="gw-bench-table">{bench.prose.ratioAtMin}×</span> faster with a single worker, and over <span class="fact" data-fact="gw-bench-table">{bench.prose.ratioAtMaxFloor}×</span> faster with the most workers. <Fact id="gw-wallet-tput" claim />
+
+Uncontended, the Postgres reserve is cheap. <Fact id="gw-reserve-cost" claim /> A provider call takes hundreds of milliseconds, so that is noise. Under contention on one wallet it looks different: the reserve p50 climbs from <span class="fact" data-fact="gw-bench-table">{bench.prose.pgP50AtMin} ms</span> to <span class="fact" data-fact="gw-bench-table">{bench.prose.pgP50AtMax} ms</span>, and nearly all of that is waiting for the lock or for a pooled connection.
+
+## Where I was wrong
+
+Before measuring, I wrote down a guess for how many reserves a second Postgres would handle on one wallet. <Fact id="gw-guess" claim /> I had assumed row-lock throughput was the limit. It isn't. The limit is how long the transaction holds the tenant's account locks, and with several Prisma round trips inside it, each reserve and each settle holds them for the length of all those round trips. One wallet serialises on that.
+
+I'm glad I measured before writing the decision record, not after. The guess would have gone into the doc as a number, and nobody would have checked it.
+
+## Why Postgres anyway
+
+Speed wasn't what I cared about most. I cared about what each option does on a bad day.
+
+<div class="note-table" tabindex="0" role="region" aria-label="Postgres and Redis compared for the credit reserve">
+<table>
+	<caption class="sr-only">Postgres and a Redis Lua counter compared for the credit reserve</caption>
+	<thead>
+		<tr><th scope="col">Property</th><th scope="col">Postgres (chosen)</th><th scope="col">Redis Lua</th></tr>
+	</thead>
+	<tbody>
+		<tr><th scope="row">Durability</th><td>Write-ahead log with synchronous commit: a committed reserve survives a crash</td><td>The append-only file syncs on a timer, so a crash can lose the latest writes, and a failover can lose more</td></tr>
+		<tr><th scope="row">Same transaction as the ledger</th><td>Yes: the reserve entry, the balance change and the reservation row commit or roll back together</td><td>No: a second write to Postgres is needed, so the counter and the ledger can drift and must be reconciled forever</td></tr>
+		<tr><th scope="row">Where the overspend guard lives</th><td>In the database: a check constraint and a posting trigger, which hold even for code that bypasses the service</td><td>In a script: an application promise that a bug or a lost write breaks silently</td></tr>
+		<tr><th scope="row">Failure mode under load</th><td>Latency grows while requests queue for the lock</td><td>Speed holds, but after a failover money can be lost or spent twice</td></tr>
+	</tbody>
+</table>
+</div>
+
+The last row decided it. When Postgres is overloaded, a reserve gets slower. When Redis loses writes, a reserve that was granted can vanish, and the balance in Redis and the ledger in Postgres disagree. I'd need a reconciliation job for as long as the system runs, comparing two stores that are allowed to drift by design.
+
+With Postgres, the guard is a database constraint, not a promise in my code. That is what lets the concurrency tests mean something. <Fact id="gw-mixed" claim />
+
+Latency grows under load; money doesn't vanish. That's the trade I wanted.
+
+## What the slower option costs
+
+The cost is real, and the decision record says so. One hot wallet tops out at the throughput above, and latency rises steeply past it. It's a per-tenant limit: different tenants don't contend, and one wallet's rate is bounded by that tenant's own LLM call rate. At hundreds of milliseconds a call, the ceiling only bites when a single tenant keeps a crowd of calls in flight at once, which is far beyond a typical tenant.
+
+If one does hit it, the next steps are, in order: shorten the lock hold by reading prices and totals before taking the locks and running the locked part as one SQL statement; then split a hot wallet into escrow sub-wallets, still in Postgres, so reserves can run in parallel. Redis isn't on that list.
+
+## What I'd tell someone making the same call
+
+Benchmark the thing you're worried about, not the thing you expect to win. I expected Postgres to be fast enough, and it was, but for a reason I hadn't predicted and with a ceiling far lower than my guess. And when one option is faster and the other is correct by construction, ask what each does on its worst day. For money, slow is a ticket in the queue. Lost is an incident.
+
+The full measurements and the decision are in [the gateway case study](/work/llm-gateway-billing) and in [the repo's decision record](https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/decisions/ADR-006-synchronous-credit-reservation.md), at the commit these figures come from.
