@@ -1,0 +1,70 @@
+---
+/**
+ * /notes: every design note, newest first, plus the RSS feed. Same paper sheet as ProseLayout,
+ * built on BaseLayout directly so the head can carry the feed's <link rel="alternate">.
+ */
+import NoteList from "../../components/content/NoteList.astro";
+import BaseLayout from "../../components/layout/BaseLayout.astro";
+import { NOTE_ORDER } from "../../data/notes";
+
+const title = "Design notes";
+const description =
+	"Short, opinionated notes on design decisions in my payments, billing and AI infrastructure work, each with the numbers behind it.";
+---
+<BaseLayout title={`${title} · Kiran RV`} description={description} active="notes">
+	<link slot="head" rel="alternate" type="application/rss+xml" title="Kiran RV · Design notes" href="/rss.xml" />
+	<div class="pl-desk">
+		<article class="pl-sheet">
+			<header class="pl-head">
+				<p class="small-print kicker">Notes</p>
+				<h1 class="serif">{title}</h1>
+				<p class="pl-dek">
+					Each one is a decision I made, the measurement behind it, and what I got wrong on the way. They
+					go deeper than the case studies on one question each.
+				</p>
+			</header>
+			<NoteList slugs={NOTE_ORDER} limit={NOTE_ORDER.length} title="All design notes" />
+			<p class="small-print feed"><a href="/rss.xml">RSS feed</a></p>
+		</article>
+	</div>
+</BaseLayout>
+
+<style>
+	.pl-desk {
+		padding: var(--s-7) var(--margin) 0;
+	}
+	.pl-sheet {
+		max-width: 1040px;
+		margin: 0 auto;
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+		padding: clamp(24px, 5vw, 72px);
+	}
+	.pl-head {
+		max-width: var(--measure);
+		margin-bottom: var(--s-6);
+	}
+	.kicker {
+		margin: 0 0 var(--s-3);
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 0.98;
+		letter-spacing: -0.015em;
+	}
+	.pl-dek {
+		margin: var(--s-4) 0 0;
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink-2);
+	}
+	.feed {
+		margin: var(--s-5) 0 0;
+	}
+	.feed a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+</style>

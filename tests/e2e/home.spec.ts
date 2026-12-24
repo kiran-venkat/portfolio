@@ -15,7 +15,8 @@ test("home: the exact h1, one primary CTA, the proof strip, both pillars", async
 	await expect(page.locator("#pillar-billing-title")).toContainText("Payments and billing");
 	await expect(page.locator("#pillar-ai-title")).toContainText("AI infrastructure");
 	await expect(page.getByText("API-credit failures excluded")).toBeVisible();
-	await expect(page.locator("#notes-title")).toHaveCount(0); // hidden until notes exist
+	await expect(page.locator("#notes-title")).toHaveText("Notes");
+	await expect(page.locator(".notes-sec li")).toHaveCount(4);
 });
 
 test("no page says the dropped framing", async ({ page }) => {

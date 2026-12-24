@@ -24,6 +24,7 @@
 		"@astrojs/markdown-satteri": "^0.5.1",
 		"@astrojs/mdx": "^8.2.1",
 		"@astrojs/react": "7.1.11",
+		"@astrojs/rss": "4.0.20",
 		"@astrojs/sitemap": "^3.7.8",
 		"@number-flow/react": "0.6.2",
 		"@observablehq/plot": "0.6.19",
