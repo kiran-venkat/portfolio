@@ -4,6 +4,7 @@
  * sidenotes at ≥ 1100 px and the small print (declared facts) at the end.
  */
 
+import type { JsonLd } from "../../lib/jsonld";
 import type { NavKey, Robots } from "../chrome/nav";
 import SourceList from "../content/SourceList.astro";
 import BaseLayout from "./BaseLayout.astro";
@@ -17,10 +18,12 @@ interface Props {
 	robots?: Robots | undefined;
 	active?: NavKey | undefined;
 	ogType?: "website" | "article" | undefined;
+	jsonLd?: JsonLd | readonly JsonLd[] | undefined;
 }
-const { title, pageTitle, description, dek, facts = [], robots, active, ogType } = Astro.props;
+const { title, pageTitle, description, dek, facts = [], robots, active, ogType, jsonLd } =
+	Astro.props;
 ---
-<BaseLayout title={pageTitle ?? `${title} · Kiran RV`} description={description} robots={robots} active={active} ogType={ogType}>
+<BaseLayout title={pageTitle ?? `${title} · Kiran RV`} description={description} robots={robots} active={active} ogType={ogType} jsonLd={jsonLd}>
 	<div class="pl-desk">
 		<article class="pl-sheet" data-print-flat>
 			<header class="pl-head">

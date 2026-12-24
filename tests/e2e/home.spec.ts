@@ -7,7 +7,9 @@ test("home: the exact h1, one primary CTA, the proof strip, both pillars", async
 	await page.goto("/");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(H1);
 	await expect(page.locator(".btn-primary")).toHaveCount(1);
-	await expect(page.locator(".btn-primary")).toHaveAttribute("href", "/cv");
+	await expect(page.locator(".btn-primary")).toHaveAttribute("href", "/kiran-rv-cv.pdf");
+	await expect(page.locator(".btn-primary")).toHaveAttribute("download", "");
+	await expect(page.getByRole("link", { name: "view as page" })).toHaveAttribute("href", "/cv");
 	const proof = page.getByRole("definition").filter({ has: page.locator("[data-count]") });
 	await expect(proof).toHaveCount(4);
 	await expect(page.locator("#pillar-billing-title")).toContainText("Payments and billing");

@@ -1,0 +1,89 @@
+---
+/**
+ * 404 (plan §4): Cloudflare Pages serves dist/404.html with status 404 for any unknown path.
+ * Always noindex; the sitemap leaves it out.
+ */
+import BaseLayout from "../components/layout/BaseLayout.astro";
+import { site } from "../data/site";
+
+const links = [
+	{ href: "/", label: "Home", note: "the statement, both pillars and the proofs" },
+	{ href: "/work/sparrowpay/", label: "SparrowPay", note: "billing at scale" },
+	{
+		href: "/work/llm-gateway-billing/",
+		label: "LLM gateway billing",
+		note: "the double-entry credit ledger",
+	},
+	{ href: "/work/voice-agent-evals-rag/", label: "Voice agent", note: "evals and RAG" },
+	{ href: site.cvPath, label: "CV", note: "as a page, or the PDF from there" },
+];
+---
+<BaseLayout
+	title="Page not found · Kiran RV"
+	description="This page doesn't exist. The work, the CV and the email address are one click away."
+	robots="noindex"
+>
+	<section class="wrap nf" aria-labelledby="nf-title">
+		<p class="small-print nf-code">404 · no such entry</p>
+		<h1 id="nf-title" class="serif">This page isn’t on the statement.</h1>
+		<p class="nf-lead">
+			The address may be mistyped, or the page may have moved. Try one of these, or write to
+			<a class="text-link" href={`mailto:${site.email}`} data-goatcounter-click="404-email">{site.email}</a>.
+		</p>
+		<ul class="nf-links">
+			{
+				links.map((l) => (
+					<li>
+						<a href={l.href}>{l.label}</a> <span class="nf-note">{l.note}</span>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</BaseLayout>
+
+<style>
+	.nf {
+		padding-block: var(--s-8) var(--s-7);
+		max-width: 44rem;
+	}
+	.nf-code {
+		margin: 0 0 var(--s-3);
+	}
+	.nf h1 {
+		margin: 0 0 var(--s-4);
+		font-size: var(--t-h2);
+		font-weight: 400;
+		line-height: 1.05;
+	}
+	.nf-lead {
+		margin: 0 0 var(--s-5);
+		color: var(--ink-2);
+	}
+	.nf-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	.nf-links li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-4);
+		border-bottom: 1px solid var(--rule);
+	}
+	.nf-links a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 48px;
+		font-weight: 500;
+	}
+	.nf-links a:hover {
+		color: var(--accent);
+	}
+	.nf-note {
+		color: var(--ink-3);
+		font-size: var(--t-small);
+	}
+</style>

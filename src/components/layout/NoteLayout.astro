@@ -1,11 +1,12 @@
 ---
 /**
  * NoteLayout: a design note (src/content/notes/*.mdx): ProseLayout plus date, tags and the
- * related case study. JSON-LD Article and RSS arrive with the notes (S12).
+ * related case study, and a JSON-LD Article. RSS arrives with the notes (S12).
  * The page must set Astro.locals.declaredFacts.
  */
 import type { CollectionEntry } from "astro:content";
 import { declaredFactsFor } from "../../lib/declared";
+import { article } from "../../lib/jsonld";
 import ProseLayout from "./ProseLayout.astro";
 
 interface Props {
@@ -13,9 +14,19 @@ interface Props {
 }
 const { entry } = Astro.props;
 const d = entry.data;
+const origin = Astro.site ?? Astro.url;
+const jsonLd = article({
+	pageUrl: new URL(Astro.url.pathname, origin),
+	origin: new URL("/", origin),
+	headline: d.title,
+	description: d.summary,
+	datePublished: d.date,
+	// S14 swaps in the note's own card (/og/<slug>.png); the default exists today.
+	image: new URL("/og/default.png", origin),
+});
 const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 ---
-<ProseLayout title={d.title} description={d.summary} dek={d.summary} facts={declaredFactsFor(d)} active="notes" ogType="article">
+<ProseLayout title={d.title} description={d.summary} dek={d.summary} facts={declaredFactsFor(d)} active="notes" ogType="article" jsonLd={jsonLd}>
 	<p slot="kicker" class="small-print nl-kicker">Design note · <time datetime={d.date.toISOString()}>{fmt.format(d.date)}</time></p>
 	{
 		(d.tags.length > 0 || d.relatedWork) && (

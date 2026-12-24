@@ -6,12 +6,13 @@
  */
 import "../../styles/global.css";
 import { site } from "../../data/site";
+import { analyticsEnabled } from "../../lib/analytics";
+import type { JsonLd } from "../../lib/jsonld";
 import { isUnlisted } from "../../lib/links";
 import Footer from "../chrome/Footer.astro";
 import Header from "../chrome/Header.astro";
 import type { NavKey, Robots } from "../chrome/nav";
 import Seo from "../chrome/Seo.astro";
-
 
 interface Props {
 	title: string;
@@ -20,6 +21,8 @@ interface Props {
 	active?: NavKey | undefined;
 	ogType?: "website" | "article" | undefined;
 	ogImage?: string | undefined;
+	ogImageAlt?: string | undefined;
+	jsonLd?: JsonLd | readonly JsonLd[] | undefined;
 }
 const {
 	title,
@@ -28,11 +31,18 @@ const {
 	active,
 	ogType,
 	ogImage,
+	ogImageAlt,
+	jsonLd,
 } = Astro.props;
 
 const unlisted = isUnlisted(Astro.url.pathname, site);
 const effectiveRobots: Robots =
 	robots !== "index" ? robots : !site.launched || unlisted ? "noindex" : "index";
+// Pinned GoatCounter script with subresource integrity (public/_headers allows gc.zgo.at).
+const GOATCOUNTER_SRC = "https://gc.zgo.at/count.v4.js";
+// Only the production build of main loads it (src/lib/analytics.ts); previews never count.
+const analytics = analyticsEnabled();
+const GOATCOUNTER_SRI = "sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+";
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 ---
 <!doctype html>
@@ -59,6 +69,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 			canonical={canonical}
 			ogType={ogType}
 			ogImage={ogImage}
+			ogImageAlt={ogImageAlt}
+			jsonLd={jsonLd}
 		/>
 		<link
 			rel="preload"
@@ -70,6 +82,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 		<meta name="theme-color" content="#efeadf" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#15130f" media="(prefers-color-scheme: dark)" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		{/* GoatCounter (plan §3): no cookies. Clicks on [data-goatcounter-click] count as events. */}
+		{
+			analytics && (
+				<script
+					is:inline
+					async
+					data-goatcounter={`https://${site.goatcounterCode}.goatcounter.com/count`}
+					src={GOATCOUNTER_SRC}
+					integrity={GOATCOUNTER_SRI}
+					crossorigin="anonymous"
+				/>
+			)
+		}
 		<slot name="head" />
 	</head>
 	<body>

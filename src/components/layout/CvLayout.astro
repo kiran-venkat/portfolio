@@ -1,26 +1,34 @@
 ---
 /**
- * CvLayout (shell): the CV desk. A side note with a "Print or save as PDF" button (shown only
- * with JS) beside the receipt; print CSS gives a white A4 page with no masthead or grain.
- * S7 fills /cv and adds the CI-generated PDF.
+ * CvLayout: the CV desk. A side note with the PDF download (rendered from this page after every
+ * build) and a "Print or save as PDF" button (shown only with JS) beside the receipt; print CSS
+ * gives a white A4 page with no masthead, theme toggle or grain.
  */
+import { site } from "../../data/site";
+import type { JsonLd } from "../../lib/jsonld";
 import BaseLayout from "./BaseLayout.astro";
 
 interface Props {
 	title?: string | undefined;
 	description?: string | undefined;
 	note?: string | undefined;
+	jsonLd?: JsonLd | readonly JsonLd[] | undefined;
 }
 const {
 	title = "CV · Kiran RV",
 	description,
-	note = "My CV, printed like a receipt. It prints on A4 as it looks here.",
+	note = "My CV, printed like a receipt. The PDF and the print version set it on two A4 pages.",
+	jsonLd,
 } = Astro.props;
 ---
-<BaseLayout title={title} description={description} active="cv">
+<BaseLayout title={title} description={description} active="cv" jsonLd={jsonLd}>
 	<div class="cv-desk">
 		<aside class="cv-aside" data-print-hide>
 			<p class="cv-note">{note}</p>
+			<a class="cv-pdf" href={site.cvPdf} download data-goatcounter-click="cv-pdf"
+				data-goatcounter-title="Download the PDF"
+				>Download the PDF <span aria-hidden="true">↓</span></a
+			>
 			<button type="button" class="cv-print" data-print hidden>Print or save as PDF</button>
 		</aside>
 		<slot />
@@ -60,7 +68,12 @@ const {
 		color: var(--ink-2);
 		font-size: 0.875rem;
 	}
+	.cv-pdf,
 	.cv-print {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
 		min-height: 44px;
 		padding: 0 16px;
 		font: inherit;
@@ -70,10 +83,12 @@ const {
 		color: var(--ink);
 		border: 1px solid currentColor;
 		border-radius: 2px;
+		text-decoration: none;
 	}
 	.cv-print[hidden] {
 		display: none;
 	}
+	.cv-pdf:hover,
 	.cv-print:hover {
 		color: var(--accent);
 	}

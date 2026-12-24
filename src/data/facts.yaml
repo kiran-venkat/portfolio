@@ -68,6 +68,21 @@
   publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
   status: verified
 
+# ---------- Internships (public source: LinkedIn; durations only, never dates) ----------
+- id: cv-decentra-tenure
+  display: "~6 months"
+  claim: "~6 months as a full stack developer intern at Decentraclasses."
+  note: "From the CV brief (S7). Duration only: never show dates."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: cv-crion-tenure
+  display: "~8 months"
+  claim: "~8 months as a full stack developer intern at Crion Technologies."
+  note: "From the CV brief (S7). Duration only: never show dates."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
 # ---------- LLM gateway (public repo, pinned) ----------
 - id: gw-500-100
   display: "500 → 100"

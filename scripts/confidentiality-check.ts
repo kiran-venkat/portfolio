@@ -29,7 +29,10 @@ export type Hit = {
 	rule: Rule;
 };
 
-/** Extensions scanned under dist/. PDF text is extracted to dist/*.pdf.txt by a later slice. */
+/**
+ * Extensions scanned under dist/. A PDF is scanned through its extracted text, dist/<name>.pdf.txt
+ * (scripts/render-cv-pdf.ts writes it); a PDF without one fails the gate.
+ */
 export const SCANNED_EXTENSIONS = [".html", ".xml", ".txt", ".json"] as const;
 
 const rule = (label: string, pattern: RegExp): Rule => ({ label, pattern, private: false });
@@ -96,6 +99,21 @@ export function listFiles(dir: string): string[] {
 	return out;
 }
 
+/** PDFs under dir with no extracted <name>.pdf.txt beside them: the gate can't read those. */
+export function unscannedPdfs(dir: string): string[] {
+	const out: string[] = [];
+	const walk = (d: string): void => {
+		const names = readdirSync(d).sort();
+		for (const name of names) {
+			const path = join(d, name);
+			if (statSync(path).isDirectory()) walk(path);
+			else if (name.endsWith(".pdf") && !names.includes(`${name}.txt`)) out.push(path);
+		}
+	};
+	walk(dir);
+	return out;
+}
+
 export function scanDir(dir: string, rules: readonly Rule[]): { files: number; hits: Hit[] } {
 	const files = listFiles(dir);
 	const hits = files.flatMap((f) =>
@@ -127,6 +145,13 @@ export function main(argv: readonly string[], env: NodeJS.ProcessEnv): number {
 	}
 	let result: { files: number; hits: Hit[] };
 	try {
+		const pdfs = unscannedPdfs(dir);
+		if (pdfs.length > 0) {
+			console.error(
+				`confidentiality: no extracted text for ${pdfs.join(", ")}. Run npm run cv-pdf.`,
+			);
+			return 1;
+		}
 		result = scanDir(dir, [...PUBLIC_RULES, ...denylist]);
 	} catch (error) {
 		console.error(`confidentiality: cannot scan ${dir}: ${(error as Error).message}`);

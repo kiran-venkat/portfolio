@@ -19,6 +19,9 @@ env:
   # Repo variables override these if the Pages project name or the domain changes.
   SITE_URL: ${{ vars.SITE_URL || 'https://kiranrv.pages.dev' }}
   CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'kiranrv' }}
+  # GoatCounter loads only in the production build of main (src/lib/analytics.ts); PR and
+  # preview builds leave it out, so previews never count. Job-wide, so the e2e tests see it too.
+  ANALYTICS: ${{ github.ref == 'refs/heads/main' && 'goatcounter' || '' }}
   D2_VERSION: v0.12.0
   WRANGLER_VERSION: 4.177.0
 
@@ -45,15 +48,16 @@ jobs:
           curl -fsSL https://d2lang.com/install.sh | sh -s -- --version "$D2_VERSION"
           d2 --version
 
-      - name: Check (astro check, biome, vitest, build, confidentiality)
+      # Before the check: the build renders /cv to the CV PDF with Playwright's Chromium.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Check (astro check, biome, vitest, build + CV PDF + CSP hashes, facts, confidentiality)
         run: npm run check
         env:
           DENYLIST: ${{ secrets.DENYLIST }}
           # Fail closed: a missing secret must not let private terms through.
           REQUIRE_DENYLIST: "1"
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
 
       - name: Playwright smoke (200, no console errors, axe)
         run: npm run test:e2e
