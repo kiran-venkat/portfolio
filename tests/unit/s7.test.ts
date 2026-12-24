@@ -8,6 +8,8 @@ import {
 	inlineHandlers,
 	inlineScripts,
 	PLACEHOLDER,
+	WASM_PLACEHOLDER,
+	withWasm,
 } from "../../scripts/finalize-headers.ts";
 import { fileFor } from "../../scripts/render-cv-pdf.ts";
 import { analyticsEnabled } from "../../src/lib/analytics.ts";
@@ -31,22 +33,47 @@ describe("finalize-headers", () => {
 	});
 
 	it("replaces the placeholder with the sorted, unique hashes", () => {
-		const { text, hashes } = finalize(`script-src 'self' ${PLACEHOLDER};`, [
+		const headers = `/*\n  Content-Security-Policy: script-src 'self' ${PLACEHOLDER};\n/demo/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${WASM_PLACEHOLDER}\n`;
+		const { text, hashes } = finalize(headers, [
 			{ file: "a.html", html },
 			{ file: "b.html", html: "<script>a()</script>" },
 		]);
 		expect(hashes).toHaveLength(2);
-		expect(text).toBe(`script-src 'self' ${hashes.join(" ")};`);
+		const h = hashes.join(" ");
+		expect(text).toBe(
+			`/*\n  Content-Security-Policy: script-src 'self' ${h};\n/demo/*\n  ! Content-Security-Policy\n  Content-Security-Policy: script-src 'self' 'wasm-unsafe-eval' ${h}\n`,
+		);
 		expect(text).not.toContain(PLACEHOLDER);
+		expect(text).not.toContain(WASM_PLACEHOLDER);
+	});
+
+	it("derives the WebAssembly policy from the site-wide one, and only there", () => {
+		const site =
+			"default-src 'self'; script-src 'self' 'sha256-x' https://gc.zgo.at; object-src 'none'";
+		expect(withWasm(site)).toBe(
+			"default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-x' https://gc.zgo.at; object-src 'none'",
+		);
+		expect(() => withWasm("script-src 'self' 'wasm-unsafe-eval'")).toThrow(/already has/);
+		expect(() => withWasm("default-src 'self'")).toThrow(/no script-src/);
+	});
+
+	it("refuses a WebAssembly rule that doesn't detach the site-wide policy first", () => {
+		const site = `/*\n  Content-Security-Policy: script-src 'self' ${PLACEHOLDER}\n`;
+		const noDetach = `${site}/demo/*\n  Content-Security-Policy: ${WASM_PLACEHOLDER}\n`;
+		expect(() => finalize(noDetach, [])).toThrow(/\/demo\/\*: detach/);
+		const late = `${site}/demo/*\n  Content-Security-Policy: ${WASM_PLACEHOLDER}\n  ! Content-Security-Policy\n`;
+		expect(() => finalize(late, [])).toThrow(/detach/);
+		expect(() => finalize(site, [])).toThrow(/__CSP_WASM__/);
 	});
 
 	it("fails without the placeholder, and on inline event handlers", () => {
 		expect(() => finalize("script-src 'self';", [])).toThrow(/placeholder|__INLINE/);
 		expect(inlineHandlers('<img src="x" onerror="y()">')).toEqual(["onerror"]);
 		expect(inlineHandlers('<p data-on="x">based on=it</p>')).toEqual([]);
-		expect(() =>
-			finalize(PLACEHOLDER, [{ file: "a.html", html: '<button onclick="x()">' }]),
-		).toThrow(/a\.html: onclick/);
+		const ok = `/*\n  Content-Security-Policy: script-src 'self' ${PLACEHOLDER}\n/demo/*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${WASM_PLACEHOLDER}\n`;
+		expect(() => finalize(ok, [{ file: "a.html", html: '<button onclick="x()">' }])).toThrow(
+			/a\.html: onclick/,
+		);
 	});
 });
 
