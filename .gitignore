@@ -29,3 +29,6 @@ test-results/
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# astro-d2 output (regenerated at build)
+public/d2/

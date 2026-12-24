@@ -1,0 +1,238 @@
+.stmt-wrap {
+	grid-area: stmt;
+	position: relative;
+}
+.stmt {
+	--lh: 34px;
+	position: relative;
+	background: var(--paper);
+	box-shadow: var(--shadow-paper);
+	padding: var(--s-6) var(--s-5) var(--s-5);
+	transform: rotate(-1.2deg);
+	transform-origin: 60% 0;
+	/* perforated top and bottom edges */
+	-webkit-mask:
+		radial-gradient(circle 5px at 50% 0, #0000 98%, #000) top / 16px 51% repeat-x,
+		radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) bottom / 16px 51% repeat-x;
+	mask:
+		radial-gradient(circle 5px at 50% 0, #0000 98%, #000) top / 16px 51% repeat-x,
+		radial-gradient(circle 5px at 50% 100%, #0000 98%, #000) bottom / 16px 51% repeat-x;
+}
+/* red margin rule, like a ledger book, between the ref and entry columns */
+.stmt-cols > span:nth-child(2),
+.stmt-line .what {
+	border-left: 1px solid color-mix(in oklab, var(--refused) 45%, transparent);
+	padding-left: var(--s-2);
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+}
+.stmt-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: var(--s-4);
+	padding-bottom: var(--s-3);
+	border-bottom: 2px solid var(--ink);
+}
+.stmt-title {
+	margin: 0;
+	font-size: 2rem;
+	line-height: 1;
+	letter-spacing: -0.01em;
+}
+.stmt-head .small-print {
+	margin: 6px 0 0;
+}
+.stmt-pause {
+	min-height: 44px;
+	padding: 0 var(--s-3);
+	margin: -6px -8px 0 0;
+	background: none;
+	border: 1px solid var(--rule-2);
+	border-radius: 999px;
+	color: var(--ink-2);
+	font: inherit;
+	font-size: var(--t-micro);
+	cursor: pointer;
+	white-space: nowrap;
+}
+.stmt-pause:hover {
+	color: var(--ink);
+	border-color: var(--ink);
+}
+.stmt-pause:disabled {
+	cursor: default;
+}
+
+.stmt-cols,
+.stmt-line {
+	display: grid;
+	grid-template-columns: 6.2ch minmax(0, 1fr) 7ch 11ch;
+	column-gap: var(--s-3);
+	align-items: center;
+}
+.stmt-cols {
+	padding: var(--s-2) 0;
+	border-bottom: 1px solid var(--rule);
+}
+.r {
+	text-align: right;
+	justify-self: end;
+}
+
+.stmt-lines {
+	position: relative;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--lh) * 1.6));
+	mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--lh) * 1.6));
+	background-image: repeating-linear-gradient(
+		to bottom,
+		transparent 0 calc(var(--lh) - 1px),
+		var(--rule) calc(var(--lh) - 1px) var(--lh)
+	);
+	animation: statement-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes statement-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+.stmt-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: var(--lh);
+	font-size: var(--t-small);
+	color: var(--ink-2);
+	transition:
+		transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		color 300ms ease;
+}
+.stmt-line .no {
+	color: var(--ink-3);
+	font-size: var(--t-micro);
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+}
+/* Settle lines point back to the request they close: a drawn hook (Commit Mono has no ↳ glyph). */
+.stmt-line .no .hook {
+	width: 0.95em;
+	height: 0.95em;
+	margin-right: 0.2em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.1;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	flex: none;
+}
+.stmt-line .no.ref {
+	color: var(--ink-2);
+}
+.stmt-line .what {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.stmt-line .what em {
+	font-style: normal;
+	color: var(--ink-3);
+}
+.stmt-line .amt {
+	font-size: var(--t-small);
+	color: var(--ink);
+}
+.stmt-line.k-refused .amt {
+	color: var(--ink-3);
+}
+.stmt-line.newest {
+	color: var(--ink);
+}
+.stmt-line.newest > span:not(:last-child) {
+	animation: print 300ms steps(14) both;
+}
+.stmt-line.newest .stamp {
+	animation: stamp 340ms cubic-bezier(0.3, 1.6, 0.5, 1) 200ms both;
+}
+@keyframes print {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+@keyframes stamp {
+	from {
+		opacity: 0;
+		transform: scale(1.7) rotate(-9deg);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1) rotate(-3deg);
+	}
+}
+
+.stmt-foot {
+	border-top: 2px solid var(--ink);
+	padding-top: var(--s-4);
+	margin-top: var(--s-1);
+}
+.stmt-bal {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: var(--s-4);
+}
+.stmt-bal-label {
+	font-size: 1.5rem;
+	font-style: italic;
+}
+.stmt-bal-fig {
+	font-size: clamp(2.5rem, 1.8rem + 2vw, 3.5rem);
+	line-height: 1;
+	letter-spacing: -0.03em;
+	color: var(--ink);
+}
+.stmt-bal-fig small {
+	font-size: 0.4em;
+	color: var(--ink-3);
+	letter-spacing: 0;
+}
+.stmt-sub {
+	margin: var(--s-2) 0 0;
+	text-align: right;
+}
+.stmt-topup {
+	color: var(--held);
+}
+.stmt-floor {
+	margin: var(--s-3) 0 0;
+	padding-top: var(--s-2);
+	border-top: 1px dashed var(--rule-2);
+}
+
+@media (max-width: 960px) {
+	.stmt {
+		transform: none;
+		padding-inline: var(--s-4);
+	}
+	.stmt {
+		--lh: 32px;
+	}
+	.stmt-cols,
+	.stmt-line {
+		grid-template-columns: 5.8ch minmax(0, 1fr) 6ch 9.5ch;
+		column-gap: var(--s-2);
+	}
+	.stmt-line .what em {
+		display: none;
+	}
+}

@@ -1,0 +1,48 @@
+---
+/**
+ * WorkLayout: a work entry (src/content/work/*.mdx) as an invoice. Maps frontmatter to
+ * InvoiceLayout; the MDX body is the default slot. Coming-soon entries are noindex.
+ * The page must set Astro.locals.declaredFacts (see src/pages/work/[slug].astro).
+ */
+import type { CollectionEntry } from "astro:content";
+import { declaredFactsFor } from "../../lib/declared";
+import BaseLayout from "./BaseLayout.astro";
+import InvoiceLayout from "./InvoiceLayout.astro";
+
+interface Props {
+	entry: CollectionEntry<"work">;
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const facts = declaredFactsFor(d);
+const source =
+	d.publicSource === "linkedin"
+		? { label: "LinkedIn", href: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+		: {
+				label: `${d.publicSource.replace(/^https:\/\//, "")}${d.repoSha ? `@${d.repoSha.slice(0, 7)}` : ""}`,
+				href: d.repoSha ? `${d.publicSource}/tree/${d.repoSha}` : d.publicSource,
+			};
+const comingSoon = d.status === "coming-soon";
+const amountDue = d.heroFacts[0] ?? "";
+---
+<BaseLayout
+	title={`${d.project} · Kiran RV`}
+	description={d.summary}
+	active="work"
+	ogType="article"
+	robots={comingSoon ? "noindex" : "index"}
+>
+	<InvoiceLayout
+		slug={entry.id}
+		project={d.project}
+		title={d.title}
+		amountDue={amountDue}
+		due={d.heroFacts}
+		facts={facts}
+		source={source}
+		tldr={d.tldr}
+		comingSoon={comingSoon}
+	>
+		<slot />
+	</InvoiceLayout>
+</BaseLayout>

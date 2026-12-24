@@ -1,0 +1,74 @@
+---
+/**
+ * PlotChart: an Observable Plot chart rendered at build to inline SVG (linkedom), plus a
+ * <details> data table as its text alternative. Zero runtime JS.
+ *
+ *   <PlotChart title="…" options={{ marks: [Plot.barX(rows, { x: "value", y: "step",
+ *     className: "plot-credit" })] }} rows={rows} columns={[{ key: "step", label: "Step" }, …]} />
+ *
+ * Mark colours: className "plot-ink" | "plot-accent" | "plot-credit" | "plot-held" | "plot-refused"
+ * | "plot-muted" (styled below with the tokens).
+ */
+import type { PlotOptions } from "@observablehq/plot";
+import { renderPlot } from "../../lib/plot";
+import Figure from "./Figure.astro";
+
+interface Column {
+	key: string;
+	label: string;
+	numeric?: boolean | undefined;
+}
+interface Props {
+	title: string;
+	options: PlotOptions;
+	rows: readonly Record<string, string | number>[];
+	columns: readonly Column[];
+	caption?: string | undefined;
+	/** Fact ids the chart's numbers come from (for the facts gate). */
+	facts?: readonly string[] | undefined;
+}
+const { title, options, rows, columns, caption, facts = [] } = Astro.props;
+const svg = renderPlot({
+	width: 640,
+	height: 280,
+	marginLeft: 48,
+	style: { background: "transparent", color: "currentColor", fontFamily: "var(--font-mono)", fontSize: "11px" },
+	...options,
+	ariaLabel: title,
+});
+---
+<Figure caption={caption} altSummary="Data table">
+	<div class="plot-wrap" set:html={svg} data-facts={facts.join(" ") || undefined} />
+	<table slot="alt">
+		<caption class="sr-only">{title}</caption>
+		<thead>
+			<tr>{columns.map((c) => <th scope="col" class:list={{ num: c.numeric }}>{c.label}</th>)}</tr>
+		</thead>
+		<tbody>
+			{
+				rows.map((r) => (
+					<tr>{columns.map((c) => <td class:list={{ num: c.numeric }}>{r[c.key]}</td>)}</tr>
+				))
+			}
+		</tbody>
+	</table>
+</Figure>
+
+<style>
+	.plot-wrap {
+		color: var(--ink-2);
+	}
+	.plot-wrap :global(svg) {
+		width: 100%;
+		max-width: 640px;
+		height: auto;
+		overflow: visible;
+	}
+	.plot-wrap :global(.plot-ink) { fill: var(--ink); stroke: var(--ink); }
+	.plot-wrap :global(.plot-accent) { fill: var(--accent); stroke: var(--accent); }
+	.plot-wrap :global(.plot-credit) { fill: var(--credit); stroke: var(--credit); }
+	.plot-wrap :global(.plot-held) { fill: var(--held); stroke: var(--held); }
+	.plot-wrap :global(.plot-refused) { fill: var(--refused); stroke: var(--refused); }
+	.plot-wrap :global(.plot-muted) { fill: var(--ink-3); stroke: var(--ink-3); }
+	.plot-wrap :global(.plot-text) { fill: var(--ink); stroke: none; }
+</style>

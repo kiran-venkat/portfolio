@@ -1,0 +1,28 @@
+---
+/** Footer (the colophon). */
+import { site } from "../../data/site";
+---
+<footer class="colophon">
+	<div class="wrap col-in">
+		<p class="small-print">Set in Instrument Serif, Geist and Commit Mono. No cookies, no trackers.</p>
+		<a class="text-link" href={site.repo}>Source on GitHub</a>
+	</div>
+</footer>
+
+<style>
+	.colophon {
+		border-top: 1px solid var(--rule-2);
+		margin-top: var(--s-9);
+	}
+	.col-in {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: 80px;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+	.col-in p {
+		margin: 0;
+	}
+</style>

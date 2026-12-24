@@ -1,0 +1,175 @@
+/*
+ * Design tokens: D2 "Statement paper" (HANDOFF DESIGN-2 §3–§5), copied as locked.
+ * Light "paper" is the default; dark is "carbon copy". The inline theme script sets
+ * data-theme before first paint (stored choice, else prefers-color-scheme). With JS off,
+ * the prefers-color-scheme block below picks the theme.
+ */
+
+/* ---------- Fonts: self-hosted Latin subsets (SIL OFL 1.1, licences in /fonts/LICENSES/) ---------- */
+@font-face {
+	font-family: "Geist";
+	src: url("/fonts/geist-latin-wght-normal-subset.woff2") format("woff2");
+	font-weight: 400 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Instrument Serif";
+	src: url("/fonts/instrument-serif-latin-400-normal-subset.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Instrument Serif";
+	src: url("/fonts/instrument-serif-latin-400-italic-subset.woff2") format("woff2");
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Commit Mono";
+	src: url("/fonts/commit-mono-latin-400-normal-subset.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+
+/* Size-adjusted fallbacks: metrics measured with fontTools against the system faces, so the
+   swap from fallback to web font barely moves the text (no CLS from fonts). */
+@font-face {
+	font-family: "Instrument Serif Fallback";
+	src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Times");
+	size-adjust: 80.15%;
+	ascent-override: 123.52%;
+	descent-override: 38.68%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Geist Fallback";
+	src: local("Arial"), local("ArialMT"), local("Helvetica");
+	size-adjust: 103.12%;
+	ascent-override: 97.46%;
+	descent-override: 28.61%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Commit Mono Fallback";
+	src: local("Courier New"), local("CourierNewPSMT");
+	size-adjust: 99.98%;
+	ascent-override: 90.01%;
+	descent-override: 20%;
+	line-gap-override: 0%;
+}
+
+/* ---------- Colour (light "paper") ---------- */
+:root,
+[data-theme="light"] {
+	color-scheme: light;
+	--bg: #efeadf; /* desk */
+	--paper: #fbf8f1; /* documents */
+	--paper-2: #f5f0e4;
+	--rule: rgb(32 26 16 / 0.14);
+	--rule-2: rgb(32 26 16 / 0.28);
+	--ink: #1d1a15;
+	--ink-2: #4b453b;
+	--ink-3: #6a6355;
+	--accent: #2a3fb0; /* fountain-pen blue: links, the one primary action */
+	--accent-ink: #fbf8f1;
+	--credit: #1d7346; /* PAID, raises */
+	--held: #8f5600; /* HELD */
+	--refused: #b8321c; /* REFUSED, lowers, audit marks */
+	--focus: #2a3fb0;
+	--shadow-paper:
+		0 1px 0 rgb(40 30 10 / 0.05), 0 2px 6px -2px rgb(40 30 10 / 0.08),
+		0 28px 50px -26px rgb(40 30 10 / 0.35);
+	--grain-opacity: 0.5;
+}
+
+/* ---------- Colour (dark "carbon copy"): toggle, or the OS when JS is off ---------- */
+[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #15130f;
+	--paper: #1d1a15;
+	--paper-2: #23201a;
+	--rule: rgb(241 235 221 / 0.12);
+	--rule-2: rgb(241 235 221 / 0.24);
+	--ink: #f1ebdd;
+	--ink-2: #c7bfad;
+	--ink-3: #a39a88;
+	--accent: #9fb0ff;
+	--accent-ink: #15130f;
+	--credit: #6fcf98;
+	--held: #e9b04f;
+	--refused: #ff7d61;
+	--focus: #9fb0ff;
+	--shadow-paper: 0 0 0 1px var(--rule), 0 28px 50px -26px rgb(0 0 0 / 0.7);
+	--grain-opacity: 0.25;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		color-scheme: dark;
+		--bg: #15130f;
+		--paper: #1d1a15;
+		--paper-2: #23201a;
+		--rule: rgb(241 235 221 / 0.12);
+		--rule-2: rgb(241 235 221 / 0.24);
+		--ink: #f1ebdd;
+		--ink-2: #c7bfad;
+		--ink-3: #a39a88;
+		--accent: #9fb0ff;
+		--accent-ink: #15130f;
+		--credit: #6fcf98;
+		--held: #e9b04f;
+		--refused: #ff7d61;
+		--focus: #9fb0ff;
+		--shadow-paper: 0 0 0 1px var(--rule), 0 28px 50px -26px rgb(0 0 0 / 0.7);
+		--grain-opacity: 0.25;
+	}
+}
+
+/* ---------- Tailwind v4 bridge ---------- */
+@theme inline {
+	--color-bg: var(--bg);
+	--color-paper: var(--paper);
+	--color-paper-2: var(--paper-2);
+	--color-rule: var(--rule);
+	--color-rule-2: var(--rule-2);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-accent: var(--accent);
+	--color-credit: var(--credit);
+	--color-held: var(--held);
+	--color-refused: var(--refused);
+	--font-serif: "Instrument Serif", "Instrument Serif Fallback", "Iowan Old Style", Georgia, serif;
+	--font-sans:
+		"Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-mono:
+		"Commit Mono", "Commit Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+/* ---------- Type scale, spacing, grid (HANDOFF §4) ---------- */
+:root {
+	--t-micro: 0.75rem; /* 12, mono small print */
+	--t-small: 0.875rem; /* 14 */
+	--t-body: 1.0625rem; /* 17, line-height 1.6 */
+	--t-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); /* 18 → 21, lh 1.55 */
+	--t-h3: clamp(1.5rem, 1.3rem + 0.8vw, 2rem); /* 24 → 32 serif */
+	--t-h2: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem); /* 40 → 72 serif */
+	--t-display: clamp(3.5rem, 2.1rem + 5.4vw, 6.875rem); /* 56 → 110 serif */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 24px;
+	--s-6: 36px;
+	--s-7: 56px;
+	--s-8: 80px;
+	--s-9: 120px;
+	--s-10: 168px;
+	--gutter: 28px;
+	--margin: clamp(20px, 5vw, 64px);
+	--maxw: 1280px;
+	--measure: 66ch;
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-stamp: cubic-bezier(0.3, 1.6, 0.5, 1);
+}

@@ -1,0 +1,54 @@
+/* Print: paper on white. No desk, grain, shadows, rotations, navigation or theme. */
+@media print {
+	:root,
+	[data-theme="dark"] {
+		color-scheme: light;
+		--bg: #fff;
+		--paper: #fff;
+		--paper-2: #f6f6f6;
+		--ink: #000;
+		--ink-2: #222;
+		--ink-3: #444;
+		--rule: rgb(0 0 0 / 0.18);
+		--rule-2: rgb(0 0 0 / 0.35);
+		--accent: #1a2c8f;
+		--credit: #135a34;
+		--held: #6d4200;
+		--refused: #9a2814;
+		--shadow-paper: none;
+	}
+	html,
+	body {
+		background: #fff !important;
+	}
+	body::before {
+		display: none !important;
+	}
+	.skip,
+	.masthead,
+	.colophon,
+	[data-theme-toggle],
+	[data-print-hide] {
+		display: none !important;
+	}
+	* {
+		box-shadow: none !important;
+	}
+	[data-print-flat] {
+		transform: none !important;
+	}
+	/* Print link targets after the text, except where the text already is the address. */
+	main a[href^="http"]:not([data-no-print-url])::after {
+		content: " (" attr(href) ")";
+		font-size: 0.85em;
+		color: var(--ink-3);
+		overflow-wrap: anywhere;
+	}
+	h1,
+	h2,
+	h3,
+	figure,
+	table {
+		break-inside: avoid;
+	}
+}

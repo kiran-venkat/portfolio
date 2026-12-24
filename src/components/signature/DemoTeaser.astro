@@ -1,0 +1,57 @@
+---
+/**
+ * DemoTeaser: pillar 1's pointer to the overspend demo (plan §7), set as a small two-column form:
+ * the same burst of requests posted to two ledgers. Static, zero JS. The demo itself is a later slice;
+ * until the demo ships (S10) the link goes to the gateway case study's demo anchor.
+ */
+interface Props { href?: string }
+const { href = '/work/llm-gateway-billing#demo' } = Astro.props;
+---
+<aside class="wrap demo" aria-labelledby="demo-title">
+  <div class="demo-form">
+    <header class="demo-head">
+      <h3 id="demo-title" class="serif">Try to overspend this wallet.</h3>
+      <p>Fire a burst of requests at one 100-credit wallet, all at once, and post them to two ledgers side by side.</p>
+    </header>
+    <div class="demo-cols">
+      <div class="demo-col naive">
+        <p class="demo-col-h small-print">left · check, then charge</p>
+        <p class="demo-col-what">Every request reads the same balance before any of them pays, so they all pass.</p>
+        <p class="demo-col-out"><span class="stamp stamp-refused">overdrawn ✕</span> <span class="small-print">the balance goes below zero</span></p>
+      </div>
+      <div class="demo-col safe">
+        <p class="demo-col-h small-print">right · reserve, then settle</p>
+        <p class="demo-col-what">Each request holds its worst case first; once the wallet is spoken for, the rest are refused at the door.</p>
+        <p class="demo-col-out"><span class="stamp stamp-paid">balanced ✓</span> <span class="small-print">it stops at zero, never below</span></p>
+      </div>
+    </div>
+    <a class="demo-cta" href={href}>Open the demo <span aria-hidden="true">→</span></a>
+  </div>
+</aside>
+
+<style>
+  .demo { padding-top: var(--s-8); }
+  .demo-form {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-4);
+    border: 1px solid var(--rule-2); background: var(--paper-2); padding: var(--s-5) var(--s-5) var(--s-4);
+  }
+  .demo-head { grid-column: 1 / span 4; }
+  .demo-head h3 { margin: 0 0 var(--s-2); font-size: var(--t-h3); line-height: 1.05; font-weight: 400; }
+  .demo-head p { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.6; }
+  .demo-cols { grid-column: 5 / span 8; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-left: 1px solid var(--rule-2); }
+  .demo-col { padding: 0 var(--s-5); display: grid; gap: var(--s-2); align-content: start; }
+  .demo-col + .demo-col { border-left: 1px solid var(--rule-2); }
+  .demo-col-h, .demo-col-what, .demo-col-out { margin: 0; }
+  .demo-col-what { font-size: var(--t-small); color: var(--ink-2); line-height: 1.6; }
+  .demo-col-out { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+  .demo-col-out .stamp { font-size: 12px; padding: 3px 9px; transform: rotate(-3deg); }
+  .demo-cta { grid-column: 1 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--t-small); color: var(--ink); text-decoration: underline; text-underline-offset: 0.25em; }
+  .demo-cta:hover { color: var(--accent); }
+  @media (max-width: 960px) {
+    .demo-head, .demo-cols { grid-column: 1 / -1; }
+    .demo-cols { grid-template-columns: 1fr; border-left: 0; row-gap: var(--s-4); }
+    .demo-col { padding: 0; }
+    .demo-col + .demo-col { border-left: 0; border-top: 1px solid var(--rule-2); padding-top: var(--s-4); }
+    .demo-cta { justify-self: start; }
+  }
+</style>

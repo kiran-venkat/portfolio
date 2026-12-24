@@ -1,0 +1,66 @@
+---
+/**
+ * Callout: an honesty note set as a margin stamp plus text.
+ * kind: "honesty" (what this doesn't prove), "finding" (an open finding, never "fixed"),
+ * "note" (neutral). The stamp word carries the meaning, not only the colour.
+ */
+interface Props {
+	kind?: "honesty" | "finding" | "note" | undefined;
+	title?: string | undefined;
+}
+const { kind = "note", title } = Astro.props;
+const STAMP = { honesty: "honest note", finding: "open finding", note: "note" } as const;
+const CLASS = { honesty: "stamp-held", finding: "stamp-refused", note: "stamp-paid" } as const;
+---
+<aside class:list={["callout", `k-${kind}`]} aria-label={title ?? STAMP[kind]}>
+	<span class:list={["stamp", CLASS[kind]]}>{STAMP[kind]}</span>
+	<div class="callout-body">
+		{title && <p class="callout-title serif">{title}</p>}
+		<slot />
+	</div>
+</aside>
+
+<style>
+	.callout {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-4);
+		align-items: start;
+		margin-block: var(--s-6);
+		padding: var(--s-4) var(--s-5);
+		border: 1px solid var(--rule-2);
+		background: var(--paper);
+		max-width: 70ch;
+	}
+	.stamp {
+		margin-top: 4px;
+		font-size: 11px;
+		padding: 2px 8px;
+	}
+	.callout-title {
+		margin: 0 0 var(--s-1);
+		font-size: 1.25rem;
+		font-style: italic;
+		line-height: 1.2;
+	}
+	.callout-body {
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		line-height: 1.6;
+	}
+	.callout-body :global(p) {
+		margin: 0;
+	}
+	.callout-body :global(p + p) {
+		margin-top: 0.6em;
+	}
+	@media (max-width: 560px) {
+		.callout {
+			grid-template-columns: 1fr;
+			gap: var(--s-2);
+		}
+		.stamp {
+			justify-self: start;
+		}
+	}
+</style>

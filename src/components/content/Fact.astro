@@ -1,0 +1,41 @@
+---
+/**
+ * Fact: renders one fact from src/data/facts.yaml with its source mark. The only way a number
+ * reaches prose (plan §2 rule 5). The build fails on an unknown id, an unverified fact without
+ * allowWithCaption, or (on work and note pages) an id missing from the page's facts[].
+ *
+ *   <Fact id="sp-subs" />                → 775K+¹
+ *   <Fact id="sp-subs" label />          → 775K+ subscriptions on the platform¹
+ *   <Fact id="gw-500-100" claim />       → the exact claim sentence
+ *   <Fact id="sp-subs" mark={false} />   → no source mark (when a mark sits nearby)
+ */
+import { fact } from "../../lib/facts";
+import SourceMark from "./SourceMark.astro";
+
+interface Props {
+	id: string;
+	/** Append the fact's label after the figure. */
+	label?: boolean | undefined;
+	/** Render the exact claim sentence instead of the short display. */
+	claim?: boolean | undefined;
+	mark?: boolean | undefined;
+}
+const { id, label = false, claim = false, mark = true } = Astro.props;
+const f = fact(id);
+const declared = Astro.locals.declaredFacts;
+if (declared && !declared.includes(id)) {
+	throw new Error(`<Fact id="${id}"> is not in this page's frontmatter facts[]`);
+}
+const text = claim ? f.claim : label && f.label ? `${f.display} ${f.label}` : f.display;
+---
+<span class="fact" data-fact={id}>{text}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} />}
+
+<style>
+	.fact {
+		font-variant-numeric: tabular-nums lining-nums;
+	}
+	.fact-cap {
+		color: var(--ink-3);
+		font-size: 0.9em;
+	}
+</style>

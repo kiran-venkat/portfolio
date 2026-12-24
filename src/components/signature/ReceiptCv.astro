@@ -1,0 +1,106 @@
+---
+/**
+ * ReceiptCv (shell): the CV as a thermal-paper till receipt with zig-zag torn edges (plan §6
+ * moment 3). The header and status come from site.ts; the sections go in the slot, as
+ * <section aria-labelledby="…"><h2 id="…">SUMMARY</h2>…</section>. Helper classes for slotted
+ * content: .r-item (a title with a right-aligned .r-qty), .r-totals (dl rows), .r-total (the
+ * double-rule total line), .r-more (centred continuation line). Prints 104 mm wide on A4.
+ */
+import { site } from "../../data/site";
+
+interface Props {
+	mono?: string | undefined;
+	accent?: string | undefined;
+	tagline?: string | undefined;
+}
+const {
+	mono = '"Commit Mono", ui-monospace, monospace',
+	accent = "#1d7346",
+	tagline = `Backend & Full Stack Engineer · ${site.city}, ${site.country}`,
+} = Astro.props;
+const widths = Array.from({ length: 46 }, (_, i) => ((i * 7919) % 5) + 1);
+const bars: { x: number; w: number }[] = [];
+let x = 0;
+widths.forEach((w, i) => {
+	if (i % 2 === 0) bars.push({ x, w });
+	x += w + 1;
+});
+const strip = (u: string) => u.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+---
+<article
+	class="receipt"
+	style={`--r-mono: ${mono}; --r-accent: ${accent}`}
+	aria-labelledby="cv-name"
+	data-print-flat
+>
+	<header class="r-head">
+		<h1 id="cv-name">{site.name.toUpperCase()}</h1>
+		<p>{tagline}</p>
+		<p class="r-contact">
+			<a href={`mailto:${site.email}`}>{site.email}</a><br />
+			<a href={site.github} data-no-print-url>{strip(site.github)}</a><br />
+			<a href={site.linkedin} data-no-print-url>{strip(site.linkedin)}</a>
+		</p>
+	</header>
+	<p class="r-status">
+		<span>STATUS</span><span class="r-dots" aria-hidden="true"></span><strong
+			>{site.availability.toUpperCase()}</strong
+		>
+	</p>
+	<slot />
+	<svg class="r-bars" viewBox="0 0 230 40" aria-hidden="true" preserveAspectRatio="none">
+		{bars.map((b) => <rect x={b.x} y="0" width={b.w} height="40" />)}
+	</svg>
+	<p class="r-thanks">THANK YOU FOR READING</p>
+</article>
+
+<style>
+  .receipt {
+    --r-paper: #fcfbf6; --r-ink: #191917; --r-ink-2: #4a4944; --r-w: 440px;
+    width: min(100%, var(--r-w)); margin: 0 auto; background: var(--r-paper); color: var(--r-ink);
+    font-family: var(--r-mono); font-size: 13px; line-height: 1.55; letter-spacing: 0.01em;
+    padding: 36px 28px 30px; position: relative; font-synthesis: none;
+    filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.18)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.08));
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51% repeat-x,
+                  conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 51% repeat-x,
+          conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 12px 51% repeat-x;
+    animation: feed 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes feed { from { clip-path: inset(0 0 100% 0); transform: translateY(-24px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+  .receipt :global(a) { color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  .receipt :global(a:hover) { color: var(--r-accent); }
+  .receipt :global(:focus-visible) { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+  .r-head { text-align: center; padding-bottom: 14px; border-bottom: 1px dashed var(--r-ink); }
+  .r-head h1 { margin: 0; font-size: 26px; letter-spacing: 0.18em; font-weight: 400; line-height: 1.2; }
+  .r-head p { margin: 4px 0 0; }
+  .r-contact { color: var(--r-ink-2); font-size: 12px; }
+  .r-contact a { display: inline-block; min-height: 24px; }
+  .r-status { display: flex; align-items: baseline; gap: 6px; margin: 12px 0; padding-bottom: 12px; border-bottom: 1px dashed var(--r-ink); }
+  .r-status strong { color: var(--r-accent); }
+  .r-dots { flex: 1; border-bottom: 1px dotted var(--r-ink-2); transform: translateY(-4px); }
+  .receipt :global(section) { padding: 10px 0 12px; border-bottom: 1px dashed var(--r-ink); }
+  .receipt :global(h2) { margin: 0 0 6px; font-size: 13px; font-weight: 400; letter-spacing: 0.12em; }
+  .receipt :global(section p) { margin: 0; }
+  .receipt :global(.r-item) { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px !important; }
+  .receipt :global(.r-qty) { white-space: nowrap; font-weight: 400; }
+  .receipt :global(ul) { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .receipt :global(li) { padding-left: 16px; position: relative; color: var(--r-ink-2); }
+  .receipt :global(li)::before { content: "*"; position: absolute; left: 2px; color: var(--r-ink); }
+  .receipt :global(li em) { font-style: normal; color: var(--r-ink-2); opacity: 0.85; }
+  .receipt :global(.r-totals dl) { margin: 0; }
+  .receipt :global(.r-totals dl div) { display: flex; justify-content: space-between; gap: 10px; }
+  .receipt :global(.r-totals dd) { margin: 0; }
+  .receipt :global(strong) { font-weight: 400; }
+  .receipt :global(.r-total) { display: flex; justify-content: space-between; margin-top: 8px !important; padding-top: 8px; border-top: 3px double var(--r-ink); font-size: 15px; }
+  .receipt :global(.r-more) { text-align: center; color: var(--r-ink-2); font-size: 11.5px; margin: 14px 0 10px; }
+  .r-bars { display: block; width: 72%; height: 40px; margin: 6px auto 0; fill: var(--r-ink); }
+  .r-thanks { text-align: center; margin: 8px 0 0; letter-spacing: 0.2em; font-size: 11px; }
+
+  @media (prefers-reduced-motion: reduce) { .receipt { animation: none; } }
+  @media print {
+    .receipt { animation: none; filter: none; -webkit-mask: none; mask: none; width: 104mm; padding: 6mm 5mm; font-size: 8.6pt; color: #000; background: #fff; border-left: 1px dashed #999; border-right: 1px dashed #999; }
+    .receipt :global(a) { text-decoration: none; }
+    .receipt :global(section), .r-head, .r-status { break-inside: avoid; }
+  }
+</style>

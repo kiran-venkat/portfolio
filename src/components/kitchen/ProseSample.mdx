@@ -1,0 +1,12 @@
+The gateway reserves the worst case before it calls a provider. Under load that holds:
+<Fact id="gw-500-100" label /> in the ledger-service test. SparrowPay ran at
+<Fact id="sp-subs" label />, and its exchange-rate fix is quoted with a caption:
+<Fact id="sp-fx" claim />
+
+A design choice gets an aside.<Sidenote>Redis would be faster per call, but the hold and the balance change could no longer share one transaction.</Sidenote> The margin carries it on a wide screen; on a phone it moves to the notes at the end, like a footnote.<Sidenote>Notes are lettered so they never collide with the numbered source marks.</Sidenote>
+
+```d2
+direction: right
+reserve -> provider -> settle
+settle -> ledger: "balanced posting"
+```

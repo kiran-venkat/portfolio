@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4321;
+// PW_PORT lets a local run avoid ports other servers hold (reuseExistingServer would reuse them).
+const port = Number(process.env.PW_PORT ?? 4321);
 
 export default defineConfig({
 	testDir: "tests/e2e",

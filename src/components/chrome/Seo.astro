@@ -1,0 +1,27 @@
+---
+/**
+ * Seo (minimal for S2): title, description, canonical, robots, Open Graph and Twitter basics.
+ * OG images (S14) and JSON-LD Person (S7) plug in here later.
+ */
+interface Props {
+	title: string;
+	description: string;
+	/** Already resolved by BaseLayout (the launch switch and unlisted paths applied). */
+	robots: string;
+	canonical: URL;
+	ogType?: "website" | "article" | undefined;
+	ogImage?: string | undefined;
+}
+const { title, description, robots, canonical, ogType = "website", ogImage } = Astro.props;
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical.href} />
+{robots !== "index" && <meta name="robots" content={robots} />}
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={ogType} />
+<meta property="og:url" content={canonical.href} />
+<meta property="og:site_name" content="Kiran RV" />
+{ogImage && <meta property="og:image" content={new URL(ogImage, canonical).href} />}
+<meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />

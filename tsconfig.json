@@ -5,6 +5,6 @@
 	"compilerOptions": {
 		"noUncheckedIndexedAccess": true,
 		"jsx": "react-jsx",
-		"jsxImportSource": "preact"
+		"jsxImportSource": "react"
 	}
 }

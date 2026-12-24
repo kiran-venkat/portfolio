@@ -1,0 +1,106 @@
+---
+/**
+ * CvLayout (shell): the CV desk. A side note with a "Print or save as PDF" button (shown only
+ * with JS) beside the receipt; print CSS gives a white A4 page with no masthead or grain.
+ * S7 fills /cv and adds the CI-generated PDF.
+ */
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+	title?: string | undefined;
+	description?: string | undefined;
+	note?: string | undefined;
+}
+const {
+	title = "CV · Kiran RV",
+	description,
+	note = "My CV, printed like a receipt. It prints on A4 as it looks here.",
+} = Astro.props;
+---
+<BaseLayout title={title} description={description} active="cv">
+	<div class="cv-desk">
+		<aside class="cv-aside" data-print-hide>
+			<p class="cv-note">{note}</p>
+			<button type="button" class="cv-print" data-print hidden>Print or save as PDF</button>
+		</aside>
+		<slot />
+	</div>
+</BaseLayout>
+<script>
+	const b = document.querySelector<HTMLButtonElement>("[data-print]");
+	if (b) {
+		b.hidden = false;
+		b.addEventListener("click", () => window.print());
+	}
+</script>
+
+<style>
+	.cv-desk {
+		display: grid;
+		grid-template-columns: 1fr minmax(0, 440px) 1fr;
+		gap: 32px;
+		padding: 64px 20px 0;
+		align-items: start;
+	}
+	.cv-desk > :global(.receipt) {
+		grid-column: 2;
+	}
+	.cv-aside {
+		grid-column: 1;
+		grid-row: 1;
+		justify-self: end;
+		max-width: 240px;
+		display: grid;
+		gap: 12px;
+		position: sticky;
+		top: 96px;
+	}
+	.cv-note {
+		margin: 0;
+		color: var(--ink-2);
+		font-size: 0.875rem;
+	}
+	.cv-print {
+		min-height: 44px;
+		padding: 0 16px;
+		font: inherit;
+		font-size: 0.875rem;
+		cursor: pointer;
+		background: transparent;
+		color: var(--ink);
+		border: 1px solid currentColor;
+		border-radius: 2px;
+	}
+	.cv-print[hidden] {
+		display: none;
+	}
+	.cv-print:hover {
+		color: var(--accent);
+	}
+	@media (max-width: 900px) {
+		.cv-desk {
+			grid-template-columns: 1fr;
+			padding-top: 32px;
+		}
+		.cv-desk > :global(.receipt) {
+			grid-column: 1;
+		}
+		.cv-aside {
+			grid-column: 1;
+			grid-row: auto;
+			justify-self: stretch;
+			position: static;
+			max-width: none;
+		}
+	}
+	@media print {
+		@page {
+			size: A4;
+			margin: 14mm;
+		}
+		.cv-desk {
+			display: block;
+			padding: 0;
+		}
+	}
+</style>

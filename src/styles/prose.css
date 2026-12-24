@@ -1,0 +1,166 @@
+/*
+ * Long-form prose (case studies, notes) at about 66ch. Hand-written, in a layer, so MDX stays
+ * free of utility classes and any utility still wins when one is needed.
+ */
+@layer components {
+	.prose {
+		--sn-w: 15rem; /* sidenote width in the right margin */
+		--sn-gap: 2.5rem;
+		max-width: var(--measure);
+		color: var(--ink);
+		font-size: var(--t-body);
+		line-height: 1.65;
+		counter-reset: sidenote;
+	}
+	.prose > * + * {
+		margin-top: 1.1em;
+	}
+	.prose :where(h2) {
+		font-family: var(--font-serif);
+		font-weight: 400;
+		font-size: var(--t-h3);
+		line-height: 1.1;
+		letter-spacing: -0.01em;
+		margin-top: 2.2em;
+	}
+	.prose :where(h3) {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-weight: 400;
+		font-size: 1.375rem;
+		line-height: 1.2;
+		margin-top: 1.8em;
+	}
+	.prose :where(h2 + *, h3 + *) {
+		margin-top: 0.6em;
+	}
+	.prose :where(p, li) {
+		color: var(--ink);
+	}
+	.prose :where(a) {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
+	}
+	.prose :where(a:hover) {
+		text-decoration-color: currentColor;
+	}
+	.prose :where(strong) {
+		font-weight: 600;
+	}
+	.prose :where(ul, ol) {
+		padding-left: 1.3em;
+	}
+	.prose :where(ul) {
+		list-style: disc;
+	}
+	.prose :where(ol) {
+		list-style: decimal;
+	}
+	.prose :where(li + li) {
+		margin-top: 0.35em;
+	}
+	.prose :where(li::marker) {
+		color: var(--ink-3);
+	}
+	.prose :where(blockquote) {
+		margin-inline: 0;
+		padding-left: var(--s-4);
+		border-left: 3px solid var(--rule-2);
+		color: var(--ink-2);
+		font-family: var(--font-serif);
+		font-size: 1.25rem;
+		line-height: 1.4;
+	}
+	.prose :where(code) {
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+		background: var(--paper-2);
+		padding: 0.1em 0.3em;
+		border-radius: 2px;
+	}
+	.prose :where(pre) {
+		font-family: var(--font-mono);
+		font-size: var(--t-small);
+		line-height: 1.55;
+		background: var(--paper-2);
+		padding: var(--s-4);
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+	}
+	.prose :where(pre code) {
+		background: none;
+		padding: 0;
+	}
+	.prose :where(hr) {
+		border: 0;
+		border-top: 1px dashed var(--rule-2);
+		margin-block: 2em;
+	}
+	.prose :where(table) {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--t-small);
+	}
+	.prose :where(th) {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-weight: 400;
+		text-align: left;
+		border-bottom: 1px solid var(--ink);
+		padding: 6px 10px 6px 0;
+	}
+	.prose :where(td) {
+		border-bottom: 1px solid var(--rule);
+		padding: 6px 10px 6px 0;
+		vertical-align: top;
+	}
+	/* d2 fences render as inline SVG inside a <p> or a div. */
+	.prose :where(.d2-svg, svg[data-d2]) {
+		max-width: 100%;
+		height: auto;
+	}
+}
+
+/*
+ * Sidenotes and source marks. ≥ 1100 px: in the right margin of a .prose (or .has-margin)
+ * column, Tufte-style floats. Below that they are hidden here: the "Notes" list (sidenotes)
+ * and the "Small print" list (sources) carry them as footnotes.
+ */
+.sidenote {
+	display: none;
+}
+@media (min-width: 1100px) {
+	:is(.prose, .has-margin) .sidenote {
+		display: block;
+		float: right;
+		clear: right;
+		position: relative;
+		width: var(--sn-w, 15rem);
+		margin: 0.25em calc(-1 * (var(--sn-w, 15rem) + var(--sn-gap, 2.5rem))) var(--s-3) 0;
+		padding-top: var(--s-1);
+		border-top: 1px solid var(--rule);
+		font-family: var(--font-sans);
+		font-size: var(--t-micro);
+		font-style: normal;
+		font-weight: 400;
+		line-height: 1.5;
+		color: var(--ink-3);
+		text-align: left;
+	}
+	:is(.prose, .has-margin) .sidenote a {
+		font-family: var(--font-mono);
+		color: var(--ink-2);
+		overflow-wrap: anywhere;
+	}
+	.sidenote .sn-n {
+		font-family: var(--font-mono);
+		color: var(--accent);
+	}
+	.sidenote:not(.sm-note) .sn-n {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-size: 1.1em;
+		color: var(--held);
+	}
+}

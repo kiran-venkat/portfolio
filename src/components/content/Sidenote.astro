@@ -1,0 +1,30 @@
+---
+/**
+ * Sidenote: an aside in the right margin on ≥ 1100 px, a footnote below that.
+ * Use it inside MDX prose: <Sidenote>Why not Redis? …</Sidenote>. The rehype-sidenotes plugin
+ * letters the notes (a, b, c…) and copies them into a "Notes" list at the end of the MDX
+ * content, which shows below 1100 px. Outside MDX, pass `n` yourself and render <Footnotes>.
+ * Letters keep notes apart from the numbered source marks.
+ */
+interface Props {
+	/** Set by rehype-sidenotes (1-based). */
+	n?: number | string | undefined;
+}
+const n = Number(Astro.props.n ?? 1);
+const letter = String.fromCharCode(96 + ((n - 1) % 26) + 1);
+---
+<sup class="sn-ref"><a href={`#fn-${n}`} id={`fnref-${n}`} aria-label={`Note ${letter}`}>{letter}</a></sup><span class="sidenote" role="note"><span class="sn-n">{letter}</span> <slot /></span>
+
+<style>
+	.sn-ref {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-size: 0.85em;
+		line-height: 0;
+	}
+	.sn-ref a {
+		color: var(--held);
+		text-decoration: none;
+		padding: 0 2px;
+	}
+</style>

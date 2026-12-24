@@ -1,0 +1,161 @@
+---
+/**
+ * LedgerTable: Dr/Cr journal rows, credits indented as in a journal. Each entry is one balanced
+ * posting group with a "balances" rule. The scroll container is a focusable labelled region
+ * (axe needs this when the table scrolls sideways at 390 px).
+ */
+import type { JournalShape } from "../../data/ledger";
+
+interface Props {
+	entries: readonly JournalShape[];
+	/** Serif lead-in for the caption, then the rest in ink-2. */
+	title?: string | undefined;
+	caption?: string | undefined;
+	note?: string | undefined;
+	/** What the "balances" row shows in each column (default the first posting's amount). */
+	totals?: readonly (readonly [string, string])[] | undefined;
+}
+const {
+	entries,
+	title = "Journal shapes.",
+	caption = "Every movement is a balanced entry; Postgres rejects one that isn’t.",
+	note,
+	totals,
+} = Astro.props;
+---
+<figure class="lt2">
+	<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a sideways-scrolling region must be keyboard-focusable (axe scrollable-region-focusable) -->
+	<section class="lt2-scroll" tabindex="0" aria-label={`${title} (scrolls sideways on small screens)`}>
+		<table>
+			<caption><span class="serif">{title}</span> {caption}</caption>
+			<thead>
+				<tr>
+					<th scope="col">Entry</th><th scope="col">Account</th><th scope="col" class="num">Debit</th><th
+						scope="col"
+						class="num">Credit</th
+					>
+				</tr>
+			</thead>
+			{
+				entries.map((j, i) => {
+					const tot = totals?.[i] ?? [j.formula[0]?.amount ?? "", j.formula[0]?.amount ?? ""];
+					return (
+						<tbody>
+							{j.formula.map((p, k) => (
+								<tr>
+									{k === 0 && (
+										<th scope="rowgroup" rowspan={j.formula.length + 1} class="kind">
+											<span class="serif">{j.kind}</span>
+											<span class="when">{j.when}</span>
+										</th>
+									)}
+									<td class:list={["acct", { cr: p.side === "Cr" }]}>{p.account}</td>
+									<td class="num">{p.side === "Dr" ? p.amount : ""}</td>
+									<td class="num">{p.side === "Cr" ? p.amount : ""}</td>
+								</tr>
+							))}
+							<tr class="rule">
+								<td class="tot-label">balances</td>
+								<td class="num tot">{tot[0]}</td>
+								<td class="num tot">{tot[1]}</td>
+							</tr>
+						</tbody>
+					);
+				})
+			}
+		</table>
+	</section>
+	{note && <figcaption class="small-print">{note}</figcaption>}
+</figure>
+
+<style>
+	.lt2 {
+		margin: 0;
+	}
+	.lt2-scroll {
+		overflow-x: auto;
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		min-width: 540px;
+		font-size: var(--t-small);
+	}
+	caption {
+		text-align: left;
+		caption-side: top;
+		padding-bottom: var(--s-3);
+		color: var(--ink-2);
+	}
+	caption .serif {
+		font-size: 1.5rem;
+		color: var(--ink);
+	}
+	thead th {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-weight: 400;
+		font-size: 1.0625rem;
+		text-align: left;
+		color: var(--ink-2);
+		padding: 6px 10px;
+		border-bottom: 2px solid var(--ink);
+	}
+	td,
+	th {
+		padding: 7px 10px;
+		vertical-align: top;
+	}
+	.kind {
+		text-align: left;
+		font-weight: 400;
+		width: 30%;
+		border-right: 1px solid color-mix(in oklab, var(--refused) 45%, transparent);
+	}
+	.kind .serif {
+		display: block;
+		font-size: 1.5rem;
+		line-height: 1.1;
+	}
+	.kind .when {
+		display: block;
+		font-size: var(--t-micro);
+		color: var(--ink-3);
+		margin-top: 2px;
+	}
+	.acct {
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+		color: var(--ink);
+	}
+	.acct.cr {
+		padding-left: 34px;
+	}
+	.num {
+		text-align: right;
+		font-family: var(--font-mono);
+		width: 9ch;
+	}
+	.rule td {
+		padding-top: 0;
+	}
+	.tot-label {
+		font-family: var(--font-serif);
+		font-style: italic;
+		color: var(--ink-3);
+		font-size: var(--t-micro);
+		text-align: right;
+	}
+	.tot {
+		border-top: 1px solid var(--ink);
+		color: var(--ink-3);
+		font-size: var(--t-micro);
+	}
+	tbody + tbody .kind,
+	tbody + tbody td {
+		border-top: 1px solid var(--rule);
+	}
+	figcaption {
+		margin-top: var(--s-3);
+	}
+</style>

@@ -1,0 +1,39 @@
+---
+interface Props {
+	n: number | string;
+}
+const n = Number(Astro.props.n);
+const letter = String.fromCharCode(96 + ((n - 1) % 26) + 1);
+---
+<li id={`fn-${n}`} class="sn-item">
+	<span class="sn-letter serif" aria-hidden="true">{letter}</span>
+	<div class="sn-body"><slot /></div>
+	<a class="sn-back" href={`#fnref-${n}`} aria-label={`Back to note ${letter}`}>back</a>
+</li>
+
+<style>
+	.sn-item {
+		display: grid;
+		grid-template-columns: 1.5em minmax(0, 1fr) auto;
+		gap: var(--s-2);
+		align-items: baseline;
+	}
+	.sn-letter {
+		font-style: italic;
+		color: var(--held);
+	}
+	.sn-body :global(p) {
+		margin: 0;
+	}
+	.sn-back {
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+		color: var(--ink-3);
+		display: inline-flex;
+		min-height: 24px;
+		align-items: center;
+	}
+	.sn-item:target {
+		background: color-mix(in oklab, var(--held) 14%, transparent);
+	}
+</style>
