@@ -51,6 +51,9 @@ test("the gateway case study's note link resolves", async ({ page, request }) =>
 	expect((await request.get(href ?? "")).status()).toBe(200);
 });
 
+// PR builds use their preview address as the site URL (ci.yml), main uses production.
+const SITE = (process.env.SITE_URL ?? "https://kiranrv.pages.dev").replace(/\/$/, "");
+
 test("/rss.xml is an RSS 2.0 feed with the four notes", async ({ request }) => {
 	const res = await request.get("/rss.xml");
 	expect(res.status()).toBe(200);
@@ -58,5 +61,5 @@ test("/rss.xml is an RSS 2.0 feed with the four notes", async ({ request }) => {
 	expect(xml).toContain('<rss version="2.0"');
 	expect((xml.match(/<item>/g) ?? []).length).toBe(4);
 	for (const route of NOTES)
-		expect(xml).toContain(`<link>https://kiranrv.pages.dev${route}</link>`);
+		expect(xml).toContain(`<link>${SITE}${route}</link>`);
 });
