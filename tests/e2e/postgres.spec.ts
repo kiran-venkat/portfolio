@@ -14,7 +14,10 @@ test("Postgres panel: nothing loads before the click, then real Postgres rejects
 	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
 	page.on("worker", (w) => workers.push(w.url()));
 	page.on("pageerror", (e) => errors.push(e.message));
-	page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+	page.on("console", (m) => {
+		// Main builds load GoatCounter; the aborted script reports a load error at its own URL. Nothing else is skipped.
+		if (m.type() === "error" && !/gc\.zgo\.at/.test(m.location().url)) errors.push(m.text());
+	});
 
 	await page.goto("/demo/overspend/");
 	const panel = page.locator(".pg");
