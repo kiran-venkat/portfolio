@@ -33,26 +33,41 @@
 	font-display: swap;
 }
 
-/* Size-adjusted fallbacks: metrics measured with fontTools against the system faces, so the
-   swap from fallback to web font barely moves the text (no CLS from fonts). */
+/* Size-adjusted fallbacks: widths measured against the system faces over the home page text, so the
+   swap from fallback to web font barely moves the text (no CLS from fonts). The unicode-range
+   keeps them to the glyphs they stand in for, so a symbol the subsets lack (→ in the serif) falls
+   through to the next family in the stack, exactly as in the locked prototype. */
 @font-face {
 	font-family: "Instrument Serif Fallback";
+	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
 	src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Times");
-	size-adjust: 80.15%;
-	ascent-override: 123.52%;
-	descent-override: 38.68%;
+	size-adjust: 82.5%;
+	ascent-override: 120%;
+	descent-override: 37.58%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Instrument Serif Fallback";
+	font-style: italic;
+	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
+	src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Times Italic");
+	size-adjust: 86.2%;
+	ascent-override: 114.85%;
+	descent-override: 35.97%;
 	line-gap-override: 0%;
 }
 @font-face {
 	font-family: "Geist Fallback";
+	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
 	src: local("Arial"), local("ArialMT"), local("Helvetica");
-	size-adjust: 103.12%;
-	ascent-override: 97.46%;
-	descent-override: 28.61%;
+	size-adjust: 101%;
+	ascent-override: 99.51%;
+	descent-override: 29.21%;
 	line-gap-override: 0%;
 }
 @font-face {
 	font-family: "Commit Mono Fallback";
+	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
 	src: local("Courier New"), local("CourierNewPSMT");
 	size-adjust: 99.98%;
 	ascent-override: 90.01%;
