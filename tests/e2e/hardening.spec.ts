@@ -23,8 +23,10 @@ test("dist/_headers: WebAssembly only on the demo and its worker, each detaching
 	const rules = new Map<string, string[]>();
 	let path = "";
 	for (const line of text.split("\n")) {
-		if (/^\S/.test(line) && !line.startsWith("#")) rules.set((path = line.trim()), []);
-		else if (/^\s+\S/.test(line)) rules.get(path)?.push(line.trim());
+		if (/^\S/.test(line) && !line.startsWith("#")) {
+			path = line.trim();
+			rules.set(path, []);
+		} else if (/^\s+\S/.test(line)) rules.get(path)?.push(line.trim());
 	}
 	const csp = (p: string) => rules.get(p)?.filter((l) => l.startsWith("Content-Security-Policy:"));
 	expect(csp("/*")).toHaveLength(1);

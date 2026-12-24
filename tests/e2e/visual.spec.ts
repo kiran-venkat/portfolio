@@ -52,6 +52,8 @@ for (const theme of ["light", "dark"] as const) {
 				await settle(page);
 				await expect(page).toHaveScreenshot(`${p.name}-${width}-${theme}.png`, {
 					fullPage: true,
+					// The CV prints the site's own host, which is the PR's preview host in PR builds.
+					mask: [page.locator("a[data-no-print-url]:not([data-goatcounter-click])")],
 				});
 			});
 		}

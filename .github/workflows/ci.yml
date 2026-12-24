@@ -101,32 +101,6 @@ jobs:
             --branch=${{ github.head_ref || github.ref_name }}
             --commit-hash=${{ github.event.pull_request.head.sha || github.sha }}
 
-      # Lighthouse CI on the deployed build (real CDN, HTTP/2, the _headers CSP): six URLs, three
-      # runs each, thresholds and budgets in lighthouserc.json (plan §13). A PR tests its own
-      # deployment; main tests the production origin once it serves this build.
-      - name: Lighthouse CI
-        id: lighthouse
-        if: steps.deploy.outcome == 'success'
-        env:
-          TARGET: ${{ github.event_name == 'pull_request' && steps.deploy.outputs.deployment-url || env.SITE_URL }}
-        run: |
-          for i in $(seq 1 24); do
-            if curl -fsS "$TARGET/" | cmp -s - dist/index.html; then echo "$TARGET serves this build"; break; fi
-            echo "waiting for $TARGET to serve this build ($i)"; sleep 5
-          done
-          CHROME_PATH="$(node -e "import('playwright').then((m) => console.log(m.chromium.executablePath()))")"
-          export CHROME_PATH
-          node scripts/lighthouse.ts "$TARGET"
-
-      - name: Upload Lighthouse reports
-        if: always() && steps.lighthouse.outcome != 'skipped'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lighthouse-reports
-          path: .lighthouseci/
-          include-hidden-files: true
-          retention-days: 14
-
       - name: Summarise deploy
         if: steps.deploy.outcome == 'success'
         env:
@@ -153,6 +127,38 @@ jobs:
           - Branch preview (tracks this PR): ${ALIAS:-n/a}
           - This commit: $URL"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body" --edit-last --create-if-none
+
+      # Lighthouse CI on the deployed build (real CDN, HTTP/2, the _headers CSP): six URLs, three
+      # runs each, thresholds and budgets in lighthouserc.json (plan §13). A PR tests its own
+      # deployment; main tests the production origin once it serves this build. Last, so a failing
+      # budget never hides the preview link. Main builds load GoatCounter here; its script flags
+      # these headless visits as bots (b=153), so they stay out of the dashboard.
+      - name: Lighthouse CI
+        id: lighthouse
+        if: steps.deploy.outcome == 'success'
+        env:
+          TARGET: ${{ github.event_name == 'pull_request' && steps.deploy.outputs.deployment-url || env.SITE_URL }}
+        run: |
+          # Never grade an older build: wait until the origin serves this build's home page, byte
+          # for byte (the production alias can lag the deploy), and fail if it never does.
+          served=""
+          for i in $(seq 1 36); do
+            if curl -fsS "$TARGET/" | cmp -s - dist/index.html; then served=1; break; fi
+            echo "waiting for $TARGET to serve this build ($i)"; sleep 5
+          done
+          if [ -z "$served" ]; then echo "::error::$TARGET never served this build"; exit 1; fi
+          CHROME_PATH="$(node -e "import('playwright').then((m) => console.log(m.chromium.executablePath()))")"
+          export CHROME_PATH
+          node scripts/lighthouse.ts "$TARGET"
+
+      - name: Upload Lighthouse reports
+        if: always() && steps.lighthouse.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 14
 
   # Manual only (Actions → CI → Run workflow → update-snapshots, on the branch): renders the visual
   # baselines on the same Linux runner image the gate uses, and uploads them as the
