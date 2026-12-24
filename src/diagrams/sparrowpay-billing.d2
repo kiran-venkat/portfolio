@@ -1,0 +1,30 @@
+# SparrowPay case study: a generic view of the billing platform. Boxes are roles only:
+# no service, table or package names (plan §2, confidentiality).
+# A 3 × 3 grid: requests go right along the top, Stripe events come back down the right
+# and left along the bottom, then up to the products.
+grid-rows: 3
+grid-columns: 3
+grid-gap: 72
+
+clients: "Products and admin consoles\n(Bill Sparrow React SDK)"
+api: Billing API
+stripe: "Stripe\n(multiple accounts)"
+gap: "" {
+  style.opacity: 0
+}
+db: "PostgreSQL\nwallets · subscriptions ·\naudit ledger" {
+  shape: cylinder
+}
+inbox: Webhook inbox
+out: Outbound product webhooks
+queue: Job queue
+handlers: Handlers
+
+clients -> api
+api -> stripe
+api -> db
+stripe -> inbox: events
+inbox -> handlers: "stored, then acknowledged"
+handlers -> queue
+queue -> out
+out -> clients: to products
