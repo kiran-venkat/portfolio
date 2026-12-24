@@ -1,4 +1,7 @@
 // @ts-check
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
@@ -46,6 +49,38 @@ const sidenotes = {
 	},
 };
 
+/**
+ * virtual:pglite-data: the URL of PGlite's filesystem bundle for the demo's Postgres panel. In a
+ * build it emits a gzip-compressed copy (6.3 MB → 1.9 MB): CDNs don't compress that file type,
+ * so the worker inflates it with DecompressionStream. In dev it points at the raw file.
+ * @returns {import('vite').Plugin}
+ */
+function pgliteDataGz() {
+	const id = "virtual:pglite-data";
+	const resolved = `\0${id}`;
+	let serve = false;
+	return {
+		name: "pglite-data-gz",
+		configResolved(config) {
+			serve = config.command === "serve";
+		},
+		resolveId(source) {
+			return source === id ? resolved : null;
+		},
+		load(loadId) {
+			if (loadId !== resolved) return null;
+			const file = fileURLToPath(import.meta.resolve("@electric-sql/pglite/pglite.data"));
+			if (serve) return `export default { url: ${JSON.stringify(`/@fs${file}`)}, gzip: false };`;
+			const ref = this.emitFile({
+				type: "asset",
+				name: "pglite.data.gz",
+				source: gzipSync(readFileSync(file), { level: 9 }),
+			});
+			return `export default { url: import.meta.ROLLUP_FILE_URL_${ref}, gzip: true };`;
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site,
@@ -77,6 +112,9 @@ export default defineConfig({
 	build: { inlineStylesheets: "always" },
 	devToolbar: { enabled: false },
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [tailwindcss(), pgliteDataGz()],
+		// The PGlite worker (demo panel) is an ES module worker.
+		worker: { format: "es" },
+		optimizeDeps: { exclude: ["@electric-sql/pglite"] },
 	},
 });
