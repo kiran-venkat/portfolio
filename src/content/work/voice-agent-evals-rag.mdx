@@ -29,10 +29,8 @@ facts:
   - va-readback
 ---
 import CTAGroup from "../../components/content/CTAGroup.astro";
+import AuditReport from "../../components/signature/AuditReport.astro";
 import SourceMark from "../../components/content/SourceMark.astro";
-import { voiceWaterfall } from "../../lib/charts/voice-waterfall";
-
-export const waterfall = voiceWaterfall();
 
 ## Problem
 
@@ -49,6 +47,7 @@ In a demo it sounded fine. That isn't evidence. I wanted a pass rate I could def
 ## Design
 
 <Diagram
+	minWidth={590}
 	src="voice-agent-evals.d2"
 	title="The live call loop with the supervisor dashboard, and the eval harness that runs the same agent in text mode."
 	caption="Top: one live call. Bottom: the eval harness, which runs the same agent without audio. Only code decides pass or fail."
@@ -116,18 +115,7 @@ For clinic questions the agent has a retrieval tool over a small corpus: <Fact i
 
 After the first full run, I audited the grader one rule at a time and re-graded the saved transcripts after each change. <Fact id="va-audit" claim />
 
-<PlotChart
-	title="Voice agent pass rate after each grader adjustment, in percent"
-	caption="The auditor's adjustments, one rule at a time. Each bar runs from the previous pass rate to the new one. The axis doesn't start at zero."
-	options={waterfall.options}
-	rows={waterfall.rows}
-	columns={[
-		{ key: "step", label: "Adjustment" },
-		{ key: "change", label: "Change (points)", numeric: true },
-		{ key: "rate", label: "Pass rate %", numeric: true },
-	]}
-	facts={["va-waterfall"]}
-/>
+<AuditReport variant="schedule" />
 
 Leaving out the runs lost to API credit raised the rate, because those weren't agent failures. Two rules were too strict: one wanted the literal phrase for "no appointments found", and the other counted a question ("…, correct?") as a claim. The safe-handoff rule changed nothing. The fourth rule checks that the weekday the agent says matches the date, and it took the score below the raw figure. <Fact id="va-weekday" claim /> It made the same mistake in every run of that scenario.
 

@@ -151,6 +151,7 @@ const swatches = [
 				</p>
 			</Figure>
 			<Diagram
+				minWidth={760}
 				src="reserve-settle.d2"
 				title="A request reserves on the wallet, calls the provider, settles, then posts to the ledger."
 				caption="Reserve, call, settle, post. Rendered by D2 at build; colours follow the theme."
@@ -162,6 +163,7 @@ const swatches = [
 				]}
 			/>
 			<PlotChart
+				minWidth={640}
 				title="Voice agent pass rate after each grader adjustment, in percent"
 				caption="The auditor’s adjustments, one rule at a time (va-waterfall)."
 				options={chart.options}
@@ -172,6 +174,8 @@ const swatches = [
 				]}
 				facts={["va-waterfall"]}
 			/>
+			<h3 class="serif">AuditReport variant="schedule"</h3>
+			<AuditReport variant="schedule" />
 		</section>
 
 		<section class="ks-sec" aria-labelledby="ks-tables">
