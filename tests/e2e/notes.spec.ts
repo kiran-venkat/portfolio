@@ -60,6 +60,5 @@ test("/rss.xml is an RSS 2.0 feed with the four notes", async ({ request }) => {
 	const xml = await res.text();
 	expect(xml).toContain('<rss version="2.0"');
 	expect((xml.match(/<item>/g) ?? []).length).toBe(4);
-	for (const route of NOTES)
-		expect(xml).toContain(`<link>${SITE}${route}</link>`);
+	for (const route of NOTES) expect(xml).toContain(`<link>${SITE}${route}</link>`);
 });
