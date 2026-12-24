@@ -10,10 +10,209 @@ repoSha: "02fd9a7279dd678728cc3f7a689c03662213c935"
 stack: ["TypeScript", "PostgreSQL", "Redis", "SSE"]
 heroFacts: ["gw-mixed", "gw-500-100", "gw-tests"]
 pillar: payments
-status: coming-soon
-facts: []
+status: published
+diagram: "gateway-billing.d2"
+tldr:
+  - "Before any provider call, the gateway holds the most the request could cost. When the stream ends it settles the real cost and returns the rest, or releases the whole hold if nothing was produced."
+  - "The no-overspend rule is a Postgres constraint in the same transaction as the ledger, so retries, broken streams and crashes can’t push a wallet below zero."
+  - "I measured it instead of assuming: concurrency runs, a shuffled replay, and a benchmark that showed my own estimate was wrong."
+facts:
+  [
+    "gw-mixed",
+    "gw-500-100",
+    "gw-tests",
+    "gw-replay",
+    "gw-stream",
+    "gw-prop",
+    "gw-reserve-cost",
+    "gw-wallet-tput",
+    "gw-guess",
+    "gw-notbuilt",
+  ]
 ---
 
-The full case study, with the overspend demo, arrives in a later slice.
+import CTAGroup from "../../components/content/CTAGroup.astro";
 
-<p id="demo">The overspend demo will be embedded here.</p>
+export const repo = "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935";
+
+## Problem
+
+The gateway sits between apps and OpenAI, Anthropic and Gemini behind one OpenAI-compatible endpoint. Its original metering worked like analytics: the response went out first, and a queue job worked out the cost afterwards. Fine for a usage chart; not fine for prepaid credits.
+
+With an LLM call you don’t know the price until the stream ends: the provider reports usage on the last chunk, if the stream gets that far. A prepaid customer must still never spend credit they don’t have. If the check runs after the call, every concurrent request reads the same balance, they all pass, and the provider has been paid by the time anyone notices.
+
+The metering underneath had holes of its own. Streamed completion tokens were counted as chunks, failed calls weren’t recorded, and usage was keyed on the client’s `X-Request-Id`, so a reused or malformed id made the call free. I fixed the metering first.
+
+## Constraints
+
+- **Streams fail halfway.** A provider can error after some tokens, and a client can hang up. Both cost real money.
+- **Everything retries.** The gateway retries providers, settle retries through a queue, and a sweeper can race a slow settle. None of it may charge twice.
+- **Prices change.** A rate card can change mid-month, and graduated tiers depend on usage so far in the period.
+- **One Postgres.** No new infrastructure. Redis was already there for rate limits and the cache, which made it the tempting place for a counter.
+- **No money spent.** Every test runs against a mock provider with scripted failures, overruns and slow streams.
+
+## Design
+
+Reserve, call, settle. Before the provider is called, the gateway prices the worst case R: an upper bound on the prompt’s tokens plus the `max_tokens` it sends. If the client set none, the gateway injects a default, so the bound is real; the cost is that a very long answer can stop at the cap.
+
+<Diagram
+	src="gateway-billing.d2"
+	layout="elk"
+	title="A request reserves its worst case in Postgres, calls the provider, then settles the real cost or releases the hold; a sweeper releases holds whose process died. Every step writes balanced entries to the ledger."
+	caption="Reserve before the call, settle or release after it. The sweeper covers the case where nothing comes back."
+	steps={[
+		"A request that has passed auth, rate limiting and the cache reaches the billing step.",
+		"In one Postgres transaction, the gateway reserves the worst-case price R. If the wallet can’t cover R, the request is refused with insufficient_credits: nothing is sent to the provider and nothing is owed.",
+		"With the hold placed, the provider call streams back to the client. A client disconnect aborts the provider call.",
+		"If the stream ends, fails midway or the client leaves, the gateway settles the actual cost A: A goes to revenue and R − A goes back to the wallet.",
+		"If the provider fails before the first token, the hold R is released and nothing is charged.",
+		"If the process dies before settling, the sweeper expires the overdue hold and releases it.",
+		"Reserve, settle and release each write balanced entries to the ledger in Postgres, which keeps every balance at or above its floor.",
+	]}
+/>
+
+Every movement of credit is a balanced journal entry in integer micro-credits (`BIGINT`, no floats). A deferred trigger rejects, at commit, any entry that doesn’t sum to zero, a `CHECK` keeps the available balance at or above its floor, and postings are append-only: a correction is a new entry, never an edit.
+
+<LedgerTable
+	title="Journal shapes."
+	caption="Every movement is a balanced entry; Postgres rejects one that isn’t."
+	entries={[
+		{
+			kind: "Grant",
+			when: "an admin top-up of N credits",
+			formula: [
+				{ side: "Dr", account: "grants", amount: "N" },
+				{ side: "Cr", account: "customer_available", amount: "N" },
+			],
+		},
+		{
+			kind: "Reserve",
+			when: "before the provider is called",
+			formula: [
+				{ side: "Dr", account: "customer_available", amount: "R" },
+				{ side: "Cr", account: "customer_reserved", amount: "R" },
+			],
+		},
+		{
+			kind: "Settle",
+			when: "the stream ends; actual cost A ≤ R",
+			formula: [
+				{ side: "Dr", account: "customer_reserved", amount: "R" },
+				{ side: "Cr", account: "revenue_usage", amount: "A" },
+				{ side: "Cr", account: "customer_available", amount: "R − A" },
+			],
+		},
+		{
+			kind: "Settle, overrun",
+			when: "the provider reports more than R; A > R",
+			formula: [
+				{ side: "Dr", account: "customer_reserved", amount: "R" },
+				{ side: "Dr", account: "customer_available", amount: "H" },
+				{ side: "Dr", account: "write_off", amount: "A\u00a0−\u00a0R\u00a0−\u00a0H" },
+				{ side: "Cr", account: "revenue_usage", amount: "A" },
+			],
+		},
+		{
+			kind: "Release",
+			when: "error before the first token, or a hold the sweeper expired",
+			formula: [
+				{ side: "Dr", account: "customer_reserved", amount: "R" },
+				{ side: "Cr", account: "customer_available", amount: "R" },
+			],
+		},
+	]}
+	totals={[
+		["N", "N"],
+		["R", "R"],
+		["R", "R"],
+		["A", "A"],
+		["R", "R"],
+	]}
+	note="N is a top-up, R the reserved worst case, A the actual cost, and H whatever headroom the wallet still has, up to A − R. Credits are indented, as in a journal."
+/>
+
+The failure policy is “charge what was delivered”. An error before the first token releases the hold. A failure midway or a client disconnect charges the tokens delivered, because the customer got them and the provider billed for them. If the provider reports more than the bound (hidden reasoning tokens, say), the wallet pays what its headroom allows and the rest is written off and counted.
+
+## Key decisions and trade-offs
+
+<DecisionTable
+	caption="Decisions, as line items"
+	rows={[
+		{
+			decision: "Reserve in Postgres, not Redis",
+			over: "a Redis Lua counter",
+			why: "The hold, the balance change and the reservation row commit or roll back together, and the floor is a CHECK constraint, so even code that skips the service can’t overspend. Under load the cost is latency, not lost money.",
+			costFact: "gw-reserve-cost",
+		},
+		{
+			decision: "Server-generated usage-event ids as the idempotency key",
+			over: "the client’s X-Request-Id",
+			why: "Settle inserts the event with ON CONFLICT DO NOTHING and rates it, posts it and resolves the hold in the same transaction. A retried settle, a queue redelivery or a sweeper race finds the event already there and stops.",
+			cost: "client retries are billed again: they are new calls",
+		},
+		{
+			decision: "Integer micro-credit maths with telescoped tiers",
+			over: "floats, rounded per call",
+			why: "A call’s charge is the rounded price of the period total after it minus the same before it. Rounding never accumulates, and the charges add up to the price of the total in any settle order.",
+			cost: "graduated tiers only, with prices that never rise",
+		},
+		{
+			decision: "Rate-card versions immutable once in effect",
+			over: "editing prices in place",
+			why: "A call is priced by the version in effect when it started, and reserve and settle use the same version. A trigger rejects edits; a new price is a new, future version.",
+			cost: "no re-rating of history; corrections are adjustment entries",
+		},
+		{
+			decision: "A fixed lock order",
+			over: "locking rows as each code path reaches them",
+			why: "Every billing transaction locks the tenant’s ledger accounts sorted by id, then the reservation, then the period totals. Two entries on one wallet can’t end up waiting on each other.",
+			costFact: "gw-wallet-tput",
+		},
+		{
+			decision: "A sweeper for crashed holds",
+			over: "trusting every request to settle",
+			why: "If the process dies between reserve and settle, the hold would strand credit. The sweeper expires overdue holds, skipping any a live settle has locked, and releases them. An event that turns up later settles straight from the available balance.",
+			cost: "a background job, and credit held until the deadline passes",
+		},
+	]}
+/>
+
+I argued with myself most about the first line. Redis was far faster in my benchmark, and I still chose Postgres: under load Postgres gets slower, while a Redis failover can lose writes, and with them money. The longer version, with the numbers, is in [Reserve credits in Postgres, not Redis](/notes/reserve-in-postgres-not-redis).
+
+## Results
+
+Each line links to the row of the repo’s results table it comes from, and each proof is a script in the repo you can rerun.
+
+- <Fact id="gw-mixed" claim />
+- <Fact id="gw-500-100" claim /> That run is at the ledger-service level, below HTTP; the mixed run is the hot-path proof.
+- <Fact id="gw-tests" claim />
+- <Fact id="gw-replay" claim />
+- <Fact id="gw-stream" claim />
+- <Fact id="gw-prop" claim />
+- <Fact id="gw-reserve-cost" claim />
+- <Fact id="gw-wallet-tput" claim />
+
+<Callout kind="honesty" title="What this doesn’t prove">
+	All of it ran on my laptop against local Postgres, with a single gateway instance and the mock provider. The concurrency suite runs by hand, not in CI. No real provider traffic, no multi-instance deployment and no database failover are in these numbers.
+</Callout>
+
+<section id="demo" aria-label="Overspend demo">
+
+<Callout kind="note" title="Interactive demo coming">
+	Fire a burst of requests at a small wallet and watch a naive check-then-charge overspend, while reserve and settle refuse the extra requests at the door.
+</Callout>
+
+</section>
+
+## What I’d do differently
+
+- **Measure before I estimate.** <Fact id="gw-guess" claim /> The real limit is how long each transaction holds the wallet’s locks, not how fast Postgres can lock a row.
+- **Shorten the lock hold.** Read the defaults, period totals and price before taking the account locks, and run the locked part as one SQL function instead of a chain of Prisma round trips. That is the next slice.
+- **Escrow sharding for hot wallets.** If a wallet ever needs more, move blocks of its credit into sub-wallets, still in Postgres, so its reserves run in parallel. Not Redis.
+- **What’s next.** <Fact id="gw-notbuilt" claim />
+
+## Read the code
+
+Everything here is public, pinned to the commit the numbers come from: the <a href={`${repo}/docs/plans/usage-billing.md`}>billing plan</a>, <a href={`${repo}/docs/decisions/ADR-006-synchronous-credit-reservation.md`}>ADR-006 on synchronous reservation</a>, and the <a href="https://github.com/kiran-venkat/llm-gateway/tree/02fd9a7279dd678728cc3f7a689c03662213c935">repository</a>.
+
+<CTAGroup />
