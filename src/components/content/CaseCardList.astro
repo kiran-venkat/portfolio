@@ -1,0 +1,53 @@
+---
+/**
+ * CaseCardList: work entries in the given order (slugs as props; plan §10). The first slug in
+ * `featured` gets the large treatment. The slot comes after the list (e.g. a cross-reference).
+ */
+import CaseCard from "./CaseCard.astro";
+
+interface Props {
+	slugs: readonly string[];
+	featured?: readonly string[] | undefined;
+	/** Accessible name of the list. */
+	label: string;
+	/** Per-slug CTA text. */
+	ctas?: Readonly<Record<string, string>> | undefined;
+}
+const { slugs, featured = [], label, ctas = {} } = Astro.props;
+---
+<div class="wrap work-in">
+	<ol class="toc" aria-label={label}>
+		{slugs.map((slug) => <CaseCard slug={slug} featured={featured.includes(slug)} cta={ctas[slug]} />)}
+	</ol>
+	{Astro.slots.has("default") && <div class="toc-after"><slot /></div>}
+</div>
+<script>
+	import { countUpOnView } from "../../scripts/countup";
+
+	countUpOnView();
+</script>
+
+<style>
+	.work-in {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		padding-top: var(--s-8);
+	}
+	.toc,
+	.toc-after {
+		grid-column: 2 / span 11;
+	}
+	.toc {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	@media (max-width: 960px) {
+		.toc,
+		.toc-after {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

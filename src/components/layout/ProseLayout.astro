@@ -1,0 +1,68 @@
+---
+/**
+ * ProseLayout: long-form reading at about 66ch on a paper sheet, with a right margin for
+ * sidenotes at ≥ 1100 px and the small print (declared facts) at the end.
+ */
+
+import type { NavKey, Robots } from "../chrome/nav";
+import SourceList from "../content/SourceList.astro";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+	title: string;
+	pageTitle?: string | undefined;
+	description?: string | undefined;
+	dek?: string | undefined;
+	facts?: readonly string[] | undefined;
+	robots?: Robots | undefined;
+	active?: NavKey | undefined;
+	ogType?: "website" | "article" | undefined;
+}
+const { title, pageTitle, description, dek, facts = [], robots, active, ogType } = Astro.props;
+---
+<BaseLayout title={pageTitle ?? `${title} · Kiran RV`} description={description} robots={robots} active={active} ogType={ogType}>
+	<div class="pl-desk">
+		<article class="pl-sheet" data-print-flat>
+			<header class="pl-head">
+				<slot name="kicker" />
+				<h1 class="serif">{title}</h1>
+				{dek && <p class="pl-dek">{dek}</p>}
+				<slot name="meta" />
+			</header>
+			<div class="prose"><slot /></div>
+			<SourceList ids={facts} />
+		</article>
+	</div>
+</BaseLayout>
+
+<style>
+	.pl-desk {
+		padding: var(--s-7) var(--margin) 0;
+	}
+	.pl-sheet {
+		max-width: 1040px;
+		margin: 0 auto;
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+		padding: clamp(24px, 5vw, 72px);
+	}
+	.pl-head {
+		max-width: var(--measure);
+		margin-bottom: var(--s-7);
+		padding-bottom: var(--s-5);
+		border-bottom: 2px solid var(--ink);
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 0.98;
+		letter-spacing: -0.015em;
+		text-wrap: balance;
+	}
+	.pl-dek {
+		margin: var(--s-4) 0 0;
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink-2);
+	}
+</style>

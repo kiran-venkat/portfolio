@@ -1,0 +1,46 @@
+---
+/**
+ * SourceMark: the small print for one fact.
+ * - On a page that declares its facts (work, notes): a numbered mark (its index in facts[]).
+ *   ≥ 1100 px the claim and source sit in the right margin; below that the mark links to the
+ *   "Small print" list (SourceList) at the end of the page, like a footnote.
+ * - Elsewhere (home): an inline bracketed source link, as in the proof strip.
+ */
+import { fact, sourceLabel } from "../../lib/facts";
+
+interface Props {
+	id: string;
+}
+const { id } = Astro.props;
+const f = fact(id);
+const declared = Astro.locals.declaredFacts;
+const n = declared ? declared.indexOf(id) + 1 : 0;
+---
+{n > 0 ? (<><sup class="sm-ref"><a href={`#src-${id}`} aria-label={`Source ${n}`}>{n}</a></sup><span class="sidenote sm-note" aria-hidden="true"><span class="sn-n">{n}</span> {f.claim}{f.caption && <em> ({f.caption})</em>} <a href={f.publicSource.url} tabindex="-1">[{sourceLabel(f)}]</a></span></>) : (<a class="sm-inline" href={f.publicSource.url} title={f.claim}>[{sourceLabel(f)}]</a>)}
+
+<style>
+	.sm-ref {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		line-height: 0;
+	}
+	.sm-ref a {
+		color: var(--accent);
+		text-decoration: none;
+		display: inline-block;
+		min-width: 14px;
+		padding: 0 1px;
+		text-align: center;
+	}
+	.sm-inline {
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+		color: var(--ink-3);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+	.sm-inline:hover {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+</style>

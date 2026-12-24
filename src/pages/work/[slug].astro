@@ -1,0 +1,20 @@
+---
+import { getCollection, render } from "astro:content";
+import { mdxComponents } from "../../components/content/mdx";
+import WorkLayout from "../../components/layout/WorkLayout.astro";
+import { declaredFactsFor } from "../../lib/declared";
+
+export async function getStaticPaths() {
+	const work = await getCollection("work");
+	return work.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+// Before anything renders: <Fact> refuses ids the frontmatter doesn't declare, and source
+// marks are numbered by their index here.
+Astro.locals.declaredFacts = declaredFactsFor(entry.data);
+const { Content } = await render(entry);
+---
+<WorkLayout entry={entry}>
+	<Content components={mdxComponents} />
+</WorkLayout>

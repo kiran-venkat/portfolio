@@ -1,0 +1,77 @@
+---
+/**
+ * NoteList: design notes, newest first (or the given slugs in order). Renders nothing when no
+ * notes exist yet, so the home section can stay in place and appear when S12 adds notes.
+ */
+import { getCollection } from "astro:content";
+
+interface Props {
+	slugs?: readonly string[] | undefined;
+	limit?: number | undefined;
+	title?: string | undefined;
+}
+const { slugs, limit = 4, title = "Notes" } = Astro.props;
+const all = (await getCollection("notes", ({ data }) => !data.draft)).sort(
+	(a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+const notes = (slugs ? slugs.map((s) => all.find((n) => n.id === s)).filter((n) => n !== undefined) : all).slice(
+	0,
+	limit,
+);
+const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+---
+{
+	notes.length > 0 && (
+		<section class="notes" aria-label={title}>
+			<ul>
+				{notes.map((n) => (
+					<li>
+						<a href={`/notes/${n.id}`}>
+							<span class="n-title serif">{n.data.title}</span>
+							<span class="n-sum">{n.data.summary}</span>
+							<time class="small-print" datetime={n.data.date.toISOString()}>
+								{fmt.format(n.data.date)}
+							</time>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+<style>
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	li {
+		border-bottom: 1px solid var(--rule);
+	}
+	a {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-1) var(--s-4);
+		padding: var(--s-4) 0;
+		text-decoration: none;
+	}
+	.n-title {
+		font-size: 1.5rem;
+		line-height: 1.1;
+	}
+	.n-sum {
+		grid-column: 1;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+	}
+	time {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: baseline;
+	}
+	a:hover .n-title {
+		color: var(--accent);
+	}
+</style>

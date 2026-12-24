@@ -1,0 +1,35 @@
+---
+/**
+ * Diagram: a D2 file from src/diagrams/ rendered to inline SVG at build (zero JS), themed by the
+ * site tokens so it follows light/dark. `steps` is the ordered-list text alternative (plan §3).
+ * In MDX you can also write a ```d2 fence (astro-d2, same theming).
+ */
+import { renderD2File } from "../../lib/d2";
+import Figure from "./Figure.astro";
+
+interface Props {
+	/** File name under src/diagrams/, e.g. "reserve-settle.d2". */
+	src: string;
+	/** Accessible name of the diagram. */
+	title: string;
+	caption?: string | undefined;
+	steps: readonly string[];
+	layout?: "dagre" | "elk" | undefined;
+}
+const { src, title, caption, steps, layout = "dagre" } = Astro.props;
+const svg = renderD2File(src, { layout })
+	.replace(/<svg /, `<svg role="img" aria-label="${title.replace(/"/g, "&quot;")}" `)
+	.replace(/<title>[\s\S]*?<\/title>/, "");
+---
+<Figure caption={caption}>
+	<div class="d2-wrap" set:html={svg} />
+	<ol slot="alt">{steps.map((s) => <li>{s}</li>)}</ol>
+</Figure>
+
+<style>
+	.d2-wrap :global(svg) {
+		width: 100%;
+		max-width: 760px;
+		height: auto;
+	}
+</style>

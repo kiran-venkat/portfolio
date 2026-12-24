@@ -1,0 +1,87 @@
+---
+/**
+ * Figure: content (image, SVG, table) with a caption and an optional text alternative
+ * (slot "alt": shown under a <details> "Text description"). Every diagram and chart needs one.
+ */
+interface Props {
+	caption?: string | undefined;
+	/** Text alternative as plain text (or use the "alt" slot for lists/markup). */
+	alt?: string | undefined;
+	wide?: boolean | undefined;
+	altSummary?: string | undefined;
+}
+const { caption, alt, wide = false, altSummary = "Text description" } = Astro.props;
+const hasAlt = Boolean(alt) || Astro.slots.has("alt");
+---
+<figure class:list={["fig", { wide }]}>
+	<div class="fig-body"><slot /></div>
+	{caption && <figcaption class="fig-cap">{caption}</figcaption>}
+	{
+		hasAlt && (
+			<details class="fig-alt">
+				<summary>{altSummary}</summary>
+				<div class="fig-alt-body">{alt ? <p>{alt}</p> : <slot name="alt" />}</div>
+			</details>
+		)
+	}
+</figure>
+
+<style>
+	.fig {
+		margin: var(--s-6) 0;
+		padding: var(--s-4);
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+	}
+	.fig-body {
+		overflow-x: auto;
+	}
+	.fig-body :global(svg),
+	.fig-body :global(img) {
+		display: block;
+		max-width: 100%;
+		height: auto;
+		margin-inline: auto;
+	}
+	.fig-cap {
+		margin-top: var(--s-3);
+		font-size: var(--t-small);
+		color: var(--ink-2);
+	}
+	.fig-alt {
+		margin-top: var(--s-2);
+		font-size: var(--t-small);
+		color: var(--ink-2);
+	}
+	.fig-alt summary {
+		cursor: pointer;
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+		color: var(--ink-3);
+		min-height: 24px;
+		display: list-item;
+	}
+	.fig-alt-body {
+		padding-top: var(--s-2);
+	}
+	.fig-alt-body :global(ol),
+	.fig-alt-body :global(ul) {
+		padding-left: 1.3em;
+		list-style: decimal;
+	}
+	.fig-alt-body :global(table) {
+		border-collapse: collapse;
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+	}
+	.fig-alt-body :global(th),
+	.fig-alt-body :global(td) {
+		border-bottom: 1px solid var(--rule);
+		padding: 4px 12px 4px 0;
+		text-align: left;
+	}
+	.fig-alt-body :global(td.num),
+	.fig-alt-body :global(th.num) {
+		text-align: right;
+	}
+</style>

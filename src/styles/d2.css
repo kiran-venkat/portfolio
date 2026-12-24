@@ -1,0 +1,125 @@
+/*
+ * D2 diagrams (astro-d2 fences and <Diagram>): D2 writes colour classes (fill-N1, stroke-B1 …)
+ * into an inline <style>. These rules re-point them at the site tokens, so one inline SVG follows
+ * the light/dark toggle. ":root" lifts specificity above D2's own ".d2-<hash> .fill-N1" rules.
+ */
+:root .d2-svg .fill-N1 {
+	fill: var(--ink);
+}
+:root .d2-svg .fill-N2 {
+	fill: var(--ink-2);
+}
+:root .d2-svg .fill-N3 {
+	fill: var(--ink-3);
+}
+:root .d2-svg .fill-N4 {
+	fill: var(--rule-2);
+}
+:root .d2-svg .fill-N5 {
+	fill: var(--rule);
+}
+:root .d2-svg .fill-N6 {
+	fill: var(--paper-2);
+}
+:root .d2-svg .fill-N7 {
+	fill: var(--paper);
+}
+:root .d2-svg .fill-B1 {
+	fill: var(--ink);
+}
+:root .d2-svg .fill-B2 {
+	fill: var(--accent);
+}
+:root .d2-svg .fill-B3 {
+	fill: var(--ink-3);
+}
+:root .d2-svg .fill-B4 {
+	fill: var(--paper-2);
+}
+:root .d2-svg .fill-B5 {
+	fill: var(--paper-2);
+}
+:root .d2-svg .fill-B6 {
+	fill: var(--paper);
+}
+:root .d2-svg .fill-AA2 {
+	fill: var(--credit);
+}
+:root .d2-svg .fill-AA4 {
+	fill: var(--paper-2);
+}
+:root .d2-svg .fill-AA5 {
+	fill: var(--paper);
+}
+:root .d2-svg .fill-AB4 {
+	fill: var(--paper-2);
+}
+:root .d2-svg .fill-AB5 {
+	fill: var(--paper);
+}
+:root .d2-svg .stroke-N1 {
+	stroke: var(--ink);
+}
+:root .d2-svg .stroke-N2 {
+	stroke: var(--ink-2);
+}
+:root .d2-svg .stroke-N3 {
+	stroke: var(--ink-3);
+}
+:root .d2-svg .stroke-N4 {
+	stroke: var(--rule-2);
+}
+:root .d2-svg .stroke-N5 {
+	stroke: var(--rule);
+}
+:root .d2-svg .stroke-N6 {
+	stroke: var(--paper-2);
+}
+:root .d2-svg .stroke-N7 {
+	stroke: var(--paper);
+}
+:root .d2-svg .stroke-B1 {
+	stroke: var(--ink);
+}
+:root .d2-svg .stroke-B2 {
+	stroke: var(--accent);
+}
+:root .d2-svg .stroke-B3 {
+	stroke: var(--ink-3);
+}
+:root .d2-svg .stroke-B4 {
+	stroke: var(--rule-2);
+}
+:root .d2-svg .stroke-B5 {
+	stroke: var(--rule);
+}
+:root .d2-svg .stroke-B6 {
+	stroke: var(--rule);
+}
+:root .d2-svg .stroke-AA2 {
+	stroke: var(--credit);
+}
+:root .d2-svg .stroke-AA4 {
+	stroke: var(--rule-2);
+}
+:root .d2-svg .stroke-AA5 {
+	stroke: var(--rule);
+}
+:root .d2-svg .stroke-AB4 {
+	stroke: var(--rule-2);
+}
+:root .d2-svg .stroke-AB5 {
+	stroke: var(--rule);
+}
+/* Semantic classes for D2 shapes: `class: held` etc. in the .d2 source (see src/diagrams/). */
+:root .d2-svg .credit .shape > * {
+	stroke: var(--credit);
+}
+:root .d2-svg .held .shape > * {
+	stroke: var(--held);
+	stroke-dasharray: 5 3;
+}
+:root .d2-svg .refused .shape > * {
+	stroke: var(--refused);
+	stroke-width: 2.5;
+}

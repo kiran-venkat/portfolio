@@ -1,0 +1,66 @@
+---
+/**
+ * SourceList: "Small print", the numbered sources for every fact a page declares (facts[]).
+ * Each item is the fact's exact claim plus its public source. Source marks link here.
+ */
+import { fact, sourceLabel } from "../../lib/facts";
+
+interface Props {
+	ids: readonly string[];
+	title?: string | undefined;
+}
+const { ids, title = "Small print" } = Astro.props;
+const facts = ids.map((id) => fact(id));
+---
+{
+	facts.length > 0 && (
+		<section class="sources" aria-labelledby="sources-title">
+			<h2 id="sources-title" class="serif">
+				{title}
+			</h2>
+			<ol>
+				{facts.map((f) => (
+					<li id={`src-${f.id}`}>
+						{f.claim}
+						{f.caption && <em> ({f.caption})</em>}{" "}
+						<a href={f.publicSource.url}>[{sourceLabel(f)}]</a>
+					</li>
+				))}
+			</ol>
+		</section>
+	)
+}
+
+<style>
+	.sources {
+		margin-top: var(--s-8);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule-2);
+	}
+	h2 {
+		margin: 0 0 var(--s-2);
+		font-style: italic;
+		font-size: 1.25rem;
+		line-height: 1.2;
+	}
+	ol {
+		margin: 0;
+		padding-left: 1.4em;
+		list-style: decimal;
+		display: grid;
+		gap: 6px;
+		font-size: var(--t-micro);
+		color: var(--ink-3);
+	}
+	a {
+		font-family: var(--font-mono);
+		overflow-wrap: anywhere;
+		color: var(--ink-2);
+		display: inline-block;
+		min-height: 24px;
+	}
+	li:target {
+		color: var(--ink);
+		background: color-mix(in oklab, var(--held) 14%, transparent);
+	}
+</style>

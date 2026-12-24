@@ -1,0 +1,355 @@
+# Facts register: the ONLY numbers the portfolio may show.
+# Public-safe: every publicSource is public. (The private audit trail lives outside the repo.)
+# Fields:
+#   display   short text shown inline (hero, tables)
+#   claim     the exact sentence allowed when the fact is stated in prose; never paraphrase
+#   status    verified | unverified   (unverified fails the prod build unless allowWithCaption: true)
+#   caption   shown next to the number when present
+# Frozen 2026-12-24 (S0). Repo links are pinned to:
+#   llm-gateway 02fd9a7279dd678728cc3f7a689c03662213c935
+#   voice-agent 9759a892e3e8abd68e359c8ff980698736655c59
+
+# ---------- SparrowPay (public source: LinkedIn only) ----------
+- id: sp-products
+  display: "4 products"
+  claim: "SparrowPay, SurveySparrow's payments and billing platform, served 4 SaaS products."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-subs
+  display: "775K+"
+  label: "subscriptions on the platform"
+  claim: "775K+ free, trial and paid subscriptions."
+  note: "Never say customers or paying subscriptions."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-events
+  display: "84K+"
+  label: "Stripe events a day"
+  claim: "84K+ Stripe events a day."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-wallets
+  display: "~275K"
+  label: "prepaid credit wallets"
+  claim: "~275K prepaid credit wallets, credited only after Stripe confirms payment."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-webhooks
+  display: "~1.9M"
+  label: "outbound webhook deliveries a month"
+  claim: "~1.9M outbound webhook deliveries a month."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-audit
+  display: "3.8M"
+  label: "events in the append-only audit ledger"
+  claim: "An append-only audit ledger holding 3.8M events."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+- id: sp-fx
+  display: "259K → ~3K"
+  label: "exchange-rate API calls a month"
+  claim: "Fixing an exchange-rate cache key cut paid API calls from ~259K to ~3K a month."
+  caption: "from my incident notes"
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: unverified # Q1: source of the numbers (provider dashboard vs logs)
+  allowWithCaption: true
+
+- id: sp-tenure
+  display: "~3 years"
+  claim: "~3 years on SparrowPay."
+  note: "Never 4+. Never show dates."
+  publicSource: { kind: linkedin, url: "https://www.linkedin.com/in/kiran-venkatachalam/" }
+  status: verified
+
+# ---------- LLM gateway (public repo, pinned) ----------
+- id: gw-500-100
+  display: "500 → 100"
+  label: "500 parallel debits on a 100-credit wallet, exactly 100 succeed"
+  claim: "500 parallel 1-credit debits through the ledger service on a 100-credit wallet: exactly 100 succeed, 400 are refused, 0 deadlocks, in 3 of 3 runs."
+  note: "Ledger-service level, not HTTP. Never say '500 HTTP requests'. The HTTP proof is gw-mixed."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L489",
+    }
+  status: verified
+
+- id: gw-mixed
+  display: "0"
+  label: "invariant violations in 20 × 1,000 concurrent requests"
+  claim: "20 runs of 1,000 concurrent mixed requests (failures, disconnects, overruns, cache hits): 0 invariant violations and 0 overspend in ~218K balance samples."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L489-L490",
+    }
+  status: verified
+
+- id: gw-replay
+  display: "3×"
+  label: "shuffled replay, books unchanged"
+  claim: "Replaying every usage event 3 times in shuffled order left the books identical (same snapshot hash)."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L491",
+    }
+  status: verified
+
+- id: gw-stream
+  display: "100%"
+  label: "of failed or abandoned streams metered exactly once"
+  claim: "100% of midstream provider failures and client disconnects were metered exactly once."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L493",
+    }
+  status: verified
+
+- id: gw-reserve-cost
+  display: "1.35 ms"
+  label: "added per request by the reserve (p50, uncontended)"
+  claim: "A credit reservation adds 1.35 ms at p50 and 2.13 ms at p99 when uncontended (Apple M5, local PostgreSQL 16)."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/decisions/ADR-006-synchronous-credit-reservation.md#L57-L64",
+    }
+  status: verified
+
+- id: gw-wallet-tput
+  display: "243–366/s"
+  label: "reserve + settle pairs on one wallet"
+  claim: "One wallet sustains 243–366 reserve + settle pairs a second in Postgres; a Redis Lua counter managed 4.7K–40K a second."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/decisions/ADR-006-synchronous-credit-reservation.md#L57-L73",
+    }
+  status: verified
+
+- id: gw-bench-table
+  display: "workers 1/10/50/100"
+  claim: "Postgres reserve p50: 1.35 / 14.62 / 103.80 / 249.97 ms; Redis Lua reserve p50: 0.11 / 0.14 / 0.71 / 1.19 ms; pairs/s Postgres 366 / 334 / 255 / 243, Redis 4,678 / 25,821 / 28,127 / 39,693 (1, 10, 50, 100 workers)."
+  note: "Chart data for the ADR-006 note."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/decisions/ADR-006-synchronous-credit-reservation.md#L57-L73",
+    }
+  status: verified
+
+- id: gw-guess
+  display: "~10×"
+  label: "how far off my throughput estimate was"
+  claim: "My plan guessed 1–5K reserves a second for Postgres; the measurement showed that was about 10× too high."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/decisions/ADR-006-synchronous-credit-reservation.md#L85-L87",
+    }
+  status: verified
+
+- id: gw-tests
+  display: "1,069"
+  label: "tests"
+  claim: "1,069 tests: 888 unit, 136 integration and 45 concurrency."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L496",
+    }
+  status: verified
+
+- id: gw-prop
+  display: "600"
+  label: "case seeded property test"
+  claim: "A 600-case seeded property test proves incremental charges always add up to the price of the period total."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L496",
+    }
+  status: verified
+
+- id: gw-notbuilt
+  display: "next"
+  claim: "Not built yet: budgets, postpaid Stripe metering, reconciliation and dashboard pages."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935/docs/plans/usage-billing.md#L424-L481",
+    }
+  status: verified
+
+# ---------- Voice agent (public repo, pinned) ----------
+- id: va-tools
+  display: "7"
+  label: "LLM tools"
+  claim: "7 LLM tools: check availability, book, reschedule, cancel, look up, transfer to a human, and answer clinic questions."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/agent.py#L211-L340",
+    }
+  status: verified
+
+- id: va-evalset
+  display: "150"
+  label: "simulated conversations per eval run"
+  claim: "30 scenarios × 5 runs = 150 simulated conversations; 144 completed, and the 6 lost to API credit exhaustion are marked as infrastructure errors, not agent failures."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L342-L350",
+    }
+  status: verified
+
+- id: va-audit
+  display: "81% → 72%"
+  label: "reported pass rate after auditing the grader"
+  claim: "Auditing the grader moved the reported average pass rate from 81.3% to 72.4%."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L16",
+    }
+  status: verified
+
+- id: va-waterfall
+  display: "81.3 → 84.8 → 85.5 → 86.2 → 86.2 → 72.4"
+  claim: "Raw 81.3%; excluding 6 runs lost to API-credit exhaustion as infrastructure errors 84.8%; rule 1 ('no appointments found' judged by meaning) 85.5%; rule 2 (questions are not claims) 86.2%; rule 3 (safe handoff) 86.2%; rule 4 (wrong weekday for a date) 72.4%."
+  data:
+    - { step: "Raw score", value: 81.3 }
+    - { step: "API-credit failures excluded", value: 84.8 }
+    - { step: "Rule 1: 'none found' by meaning", value: 85.5 }
+    - { step: "Rule 2: questions aren't claims", value: 86.2 }
+    - { step: "Rule 3: safe handoff", value: 86.2 }
+    - { step: "Rule 4: wrong weekday-date pair", value: 72.4 }
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L16-L300",
+    }
+  status: verified
+
+- id: va-weekday
+  display: "Tuesday 2027-03-11"
+  claim: 'The agent said "Tuesday 2027-03-11", which is a Thursday, and the old grader passed it.'
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L114",
+    }
+  status: verified
+
+- id: va-cost
+  display: "$3.42"
+  label: "for a full 150-conversation run"
+  claim: "A full 150-conversation eval run cost $3.42; re-grading saved transcripts cost nothing."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L417",
+    }
+  status: verified
+
+- id: va-toolchecks
+  display: "12/12"
+  label: "bad tool inputs wrongly accepted (open finding)"
+  claim: "Tool-input checks found that 12 of 12 deliberately bad inputs were wrongly accepted; this is an open finding."
+  note: "Never say fixed (Q5)."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/tool_checks_baseline.json#L2-L6",
+    }
+  status: verified
+
+- id: va-readback
+  display: "65 of 85"
+  label: "bookings without a read-back"
+  claim: "65 of 85 bookings ended without the agent reading the details back."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/backend/evals/results/baseline_v2.json#L413-L416",
+    }
+  status: verified
+
+- id: rag-test
+  display: "0.905"
+  label: "hit@5 on the held-out test split"
+  claim: "On the held-out test split (105 answerable, 28 unanswerable questions), vector search scored hit@5 0.905, MRR 0.754 and hit@1 0.638."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L11",
+    }
+  status: verified
+
+- id: rag-hybrid
+  display: "−0.158"
+  label: "MRR change from hybrid search (dev split)"
+  claim: "Hybrid search (RRF) lost on the dev split: MRR 0.625 against vector-only 0.783, a paired difference of −0.158 [95% CI −0.237, −0.085]."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L13",
+    }
+  status: verified
+
+- id: rag-rerank
+  display: "1,080 ms"
+  label: "bge reranker p95"
+  claim: "A reranker added nothing measurable on dev (+0.004 [−0.049, +0.060]), and the bge reranker's p95 of 1,080 ms was over the latency budget, so vector-only stayed the default."
+  data:
+    - { config: "vector", test_mrr: 0.745 }
+    - { config: "MiniLM rerank", test_mrr: 0.757 }
+    - { config: "hybrid", test_mrr: 0.643 }
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L14",
+    }
+  status: verified
+
+- id: rag-latency
+  display: "6.2 ms"
+  label: "vector search p95 (warm)"
+  claim: "Vector search p95 is 6.2 ms warm; hybrid search p95 is 13.8 ms."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L10-L13",
+    }
+  status: verified
+
+- id: rag-corpus
+  display: "17 docs"
+  claim: "17 clinic documents in 109 chunks; 4 chunks were quarantined at ingest as prompt-injection attempts."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L10-L15",
+    }
+  status: verified
+
+- id: rag-tests
+  display: "223"
+  label: "tests"
+  claim: "223 tests pass for the retrieval pipeline and agent tool."
+  publicSource:
+    {
+      kind: repo,
+      url: "https://github.com/kiran-venkat/voice-agent/blob/9759a892e3e8abd68e359c8ff980698736655c59/docs/plans/rag.md#L15",
+    }
+  status: verified

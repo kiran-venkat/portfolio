@@ -1,0 +1,43 @@
+---
+/**
+ * NoteLayout: a design note (src/content/notes/*.mdx): ProseLayout plus date, tags and the
+ * related case study. JSON-LD Article and RSS arrive with the notes (S12).
+ * The page must set Astro.locals.declaredFacts.
+ */
+import type { CollectionEntry } from "astro:content";
+import { declaredFactsFor } from "../../lib/declared";
+import ProseLayout from "./ProseLayout.astro";
+
+interface Props {
+	entry: CollectionEntry<"notes">;
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+---
+<ProseLayout title={d.title} description={d.summary} dek={d.summary} facts={declaredFactsFor(d)} active="notes" ogType="article">
+	<p slot="kicker" class="small-print nl-kicker">Design note · <time datetime={d.date.toISOString()}>{fmt.format(d.date)}</time></p>
+	{
+		(d.tags.length > 0 || d.relatedWork) && (
+			<p slot="meta" class="small-print nl-meta">
+				{d.tags.join(" · ")}
+				{d.relatedWork && (
+					<>
+						{" "}· from <a href={`/work/${d.relatedWork}`}>the case study</a>
+					</>
+				)}
+			</p>
+		)
+	}
+	<slot />
+</ProseLayout>
+
+<style>
+	.nl-kicker,
+	.nl-meta {
+		margin: 0 0 var(--s-3);
+	}
+	.nl-meta {
+		margin: var(--s-3) 0 0;
+	}
+</style>

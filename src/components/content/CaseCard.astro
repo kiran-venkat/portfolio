@@ -1,0 +1,127 @@
+---
+/**
+ * CaseCard: one entry in a pillar's table of contents, set like a statement line:
+ * title, dotted leader, figure; then the line and the call to action. Reads the work entry by
+ * slug. The title and figure carry view-transition names, so they morph into the invoice header
+ * of /work/<slug> (cross-document View Transitions; off under reduced motion).
+ */
+import { getEntry } from "astro:content";
+import { fact } from "../../lib/facts";
+import { withFacts } from "../../lib/text";
+
+interface Props {
+	slug: string;
+	featured?: boolean | undefined;
+	cta?: string | undefined;
+	/** Override the link (else /work/<slug>). */
+	href?: string | undefined;
+}
+const { slug, featured = false, cta = "Read the case study", href } = Astro.props;
+const entry = await getEntry("work", slug);
+if (!entry) throw new Error(`CaseCard: no work entry "${slug}"`);
+const d = entry.data;
+const figId = d.cardFact ?? d.heroFacts[0];
+if (!figId) throw new Error(`CaseCard: ${slug} has no card fact`);
+const f = fact(figId);
+const line = withFacts(d.cardLine ?? d.summary);
+// The figure morphs only into the same figure (the invoice's amount due is heroFacts[0]).
+const morphFig = figId === d.heroFacts[0];
+---
+<li class:list={["toc-row", { featured }]} data-facts={[figId, ...line.ids].join(" ")}>
+	<a href={href ?? `/work/${slug}`} class="toc-link">
+		<span class="toc-title serif" style={`view-transition-name: case-${slug}-title`}>{d.project}</span>
+		<span class="toc-leader" aria-hidden="true"></span>
+		<span
+			class="toc-fig mono"
+			style={morphFig ? `view-transition-name: case-${slug}-fig` : undefined}
+			><span data-count data-fact={f.id}>{f.display}</span></span
+		>
+		<span class="toc-line">{line.text} <span class="toc-figlabel">({f.label})</span></span>
+		<span class="toc-cta">{cta} <span aria-hidden="true">→</span></span>
+	</a>
+</li>
+
+<style>
+	.toc-row {
+		border-bottom: 1px solid var(--rule);
+	}
+	.toc-link {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		grid-template-areas: "t l f" "d d c";
+		column-gap: var(--s-3);
+		row-gap: var(--s-2);
+		padding: var(--s-5) 0;
+		text-decoration: none;
+	}
+	.toc-title {
+		grid-area: t;
+		font-size: var(--t-h3);
+		line-height: 1.05;
+	}
+	.toc-leader {
+		grid-area: l;
+		align-self: end;
+		margin-bottom: 0.45em;
+		border-bottom: 2px dotted var(--rule-2);
+	}
+	.toc-fig {
+		grid-area: f;
+		font-size: var(--t-h3);
+		line-height: 1;
+		align-self: end;
+	}
+	.toc-line {
+		grid-area: d;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		max-width: 62ch;
+	}
+	.toc-figlabel {
+		color: var(--ink-3);
+	}
+	.toc-cta {
+		grid-area: c;
+		align-self: end;
+		font-size: var(--t-small);
+		color: var(--ink-3);
+		white-space: nowrap;
+	}
+	.toc-link:hover .toc-title,
+	.toc-link:hover .toc-cta {
+		color: var(--accent);
+	}
+	.featured .toc-link {
+		padding-block: var(--s-6);
+	}
+	.featured .toc-title {
+		font-size: var(--t-h2);
+		line-height: 0.95;
+	}
+	.featured .toc-fig {
+		font-size: var(--t-h2);
+		color: var(--credit);
+	}
+	@media (max-width: 960px) {
+		.toc-link {
+			grid-template-areas: "t t f" "d d d" "c c c";
+		}
+		.toc-leader {
+			display: none;
+		}
+		.toc-title {
+			grid-column: 1 / 3;
+		}
+		.toc-cta {
+			min-height: 44px;
+			display: inline-flex;
+			align-items: center;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.toc-title,
+		.toc-fig {
+			view-transition-name: none !important;
+		}
+	}
+</style>

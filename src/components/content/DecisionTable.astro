@@ -1,0 +1,134 @@
+---
+/**
+ * DecisionTable: decisions set as invoice line items: what was chosen, over what, why, and
+ * what it cost ("paid for with"). A cost can be a fact id, rendered from facts.yaml.
+ */
+import { fact } from "../../lib/facts";
+
+export interface Decision {
+	decision: string;
+	why: string;
+	over?: string | undefined;
+	/** Free text, or a fact id via costFact. */
+	cost?: string | undefined;
+	costFact?: string | undefined;
+}
+interface Props {
+	rows: readonly Decision[];
+	caption?: string | undefined;
+}
+const { rows, caption } = Astro.props;
+---
+<!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a sideways-scrolling region must be keyboard-focusable (axe scrollable-region-focusable) -->
+<section class="dt-scroll" tabindex="0" aria-label={caption ?? "Decisions and their costs"}>
+	<table class="dt">
+		{caption && <caption><span class="serif">{caption}</span></caption>}
+		<thead>
+			<tr><th scope="col">Decision</th><th scope="col" class="r">Paid for with</th></tr>
+		</thead>
+		<tbody>
+			{
+				rows.map((r) => {
+					const f = r.costFact ? fact(r.costFact) : undefined;
+					return (
+						<tr>
+							<td>
+								<span class="dt-name">{r.decision}</span>
+								{r.over && <span class="dt-over">over {r.over}</span>}
+								<span class="dt-why">{r.why}</span>
+							</td>
+							<td class="r dt-cost mono">
+								{f ? (
+									<span data-fact={f.id}>
+										{f.display} {f.label}
+									</span>
+								) : (
+									r.cost
+								)}
+							</td>
+						</tr>
+					);
+				})
+			}
+		</tbody>
+	</table>
+</section>
+
+<style>
+	.dt-scroll {
+		overflow-x: auto;
+	}
+	.dt {
+		width: 100%;
+		border-collapse: collapse;
+		min-width: 320px;
+	}
+	caption {
+		text-align: left;
+		padding-bottom: var(--s-3);
+	}
+	caption .serif {
+		font-size: 1.5rem;
+	}
+	thead th {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-weight: 400;
+		font-size: 1.125rem;
+		text-align: left;
+		color: var(--ink-2);
+		padding: 0 0 var(--s-2);
+		border-bottom: 1px solid var(--ink);
+	}
+	tbody tr {
+		border-bottom: 1px solid var(--rule);
+	}
+	td {
+		padding: var(--s-4) 0;
+		vertical-align: top;
+	}
+	.dt-name {
+		display: block;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.dt-over {
+		display: block;
+		font-size: var(--t-micro);
+		font-family: var(--font-mono);
+		color: var(--ink-3);
+	}
+	.dt-why {
+		display: block;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		max-width: 56ch;
+		margin-top: 2px;
+	}
+	.r {
+		text-align: right !important;
+	}
+	.dt-cost {
+		font-size: var(--t-micro);
+		color: var(--held);
+		width: 32%;
+		padding-left: var(--s-5);
+	}
+	@media (max-width: 760px) {
+		thead {
+			display: none;
+		}
+		tr,
+		td {
+			display: block;
+			width: auto !important;
+		}
+		td {
+			padding: var(--s-2) 0 0;
+		}
+		td.r {
+			text-align: left !important;
+			padding: var(--s-2) 0 var(--s-4);
+		}
+	}
+</style>

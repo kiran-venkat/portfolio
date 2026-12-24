@@ -1,0 +1,117 @@
+---
+/**
+ * ProofStrip: the statement's summary row. Takes fact ids (4 on home; plan §10), each shown as
+ * figure, label, optional note and a source link. 4 across on desktop, 2 × 2 at ≤ 960 px.
+ * Figures count up on view (src/scripts/countup.ts); the server text is the exact display,
+ * so JS-off and reduced-motion readers see the final values.
+ */
+import { fact, sourceLabel } from "../../lib/facts";
+
+interface Props {
+	ids: readonly string[];
+	/** Per-id label override (else the fact's label). */
+	labels?: Readonly<Record<string, string>> | undefined;
+	/** Per-id note, set lighter after the label. */
+	notes?: Readonly<Record<string, string>> | undefined;
+	label?: string | undefined;
+}
+const { ids, labels = {}, notes = {}, label = "Proof" } = Astro.props;
+const rows = ids.map((id) => ({ f: fact(id), label: labels[id], note: notes[id] }));
+---
+<dl class="summary" aria-label={label} style={`--cols: ${Math.min(rows.length, 4)}`}>
+	{
+		rows.map(({ f, label: l, note }) => (
+			<div class="sum-row">
+				<dt class="sum-label">
+					{l ?? f.label}
+					{note && <span class="sum-note">{note}</span>}
+				</dt>
+				<dd class="sum-fig serif">
+					<span data-count data-fact={f.id}>
+						{f.display}
+					</span>
+				</dd>
+				<dd class="sum-src">
+					<a class="small-print" href={f.publicSource.url} title={f.claim}>
+						[{sourceLabel(f)}]
+					</a>
+				</dd>
+			</div>
+		))
+	}
+</dl>
+<script>
+	import { countUpOnView } from "../../scripts/countup";
+
+	countUpOnView();
+</script>
+
+<style>
+	.summary {
+		display: grid;
+		grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+		margin: var(--s-6) 0 0;
+		border-top: 2px solid var(--ink);
+		border-bottom: 1px solid var(--rule-2);
+	}
+	.sum-row {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+		gap: var(--s-1);
+		padding: var(--s-4) var(--s-5) var(--s-4) 0;
+	}
+	.sum-row + .sum-row {
+		padding-left: var(--s-5);
+		border-left: 1px solid var(--rule);
+	}
+	.sum-fig {
+		order: 1;
+		margin: 0;
+		font-size: clamp(2.5rem, 1.9rem + 1.8vw, 3.75rem);
+		line-height: 0.95;
+		letter-spacing: -0.02em;
+		font-variant-numeric: lining-nums;
+		white-space: nowrap;
+	}
+	.sum-label {
+		order: 2;
+		font-size: var(--t-small);
+		color: var(--ink-2);
+		max-width: 34ch;
+	}
+	.sum-note {
+		color: var(--ink-3);
+	}
+	.sum-src {
+		order: 3;
+		margin: 0;
+	}
+	.sum-src a {
+		text-decoration: none;
+		display: inline-flex;
+		min-height: 24px;
+		align-items: center;
+		overflow-wrap: anywhere;
+	}
+	.sum-src a:hover {
+		color: var(--accent);
+		text-decoration: underline;
+	}
+	@media (max-width: 960px) {
+		.summary {
+			grid-template-columns: 1fr 1fr;
+		}
+		.sum-row,
+		.sum-row + .sum-row {
+			padding: var(--s-4) var(--s-3) var(--s-4) 0;
+			border-left: 0;
+		}
+		.sum-row:nth-child(even) {
+			padding-left: var(--s-3);
+			border-left: 1px solid var(--rule);
+		}
+		.sum-row:nth-child(n + 3) {
+			border-top: 1px solid var(--rule);
+		}
+	}
+</style>

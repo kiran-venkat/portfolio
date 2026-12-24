@@ -1,0 +1,46 @@
+---
+/**
+ * CTAGroup: one primary action (the CV) and the secondary links (email, GitHub, LinkedIn),
+ * then the availability stamp. `ref` carries a ?ref= campaign onto the CV link (withRef;
+ * plan §10), so the campaign survives the click to /cv.
+ */
+import { site } from "../../data/site";
+import { withRef } from "../../lib/links";
+import AvailabilityBadge from "./AvailabilityBadge.astro";
+
+interface Props {
+	ref?: string | undefined;
+	primaryLabel?: string | undefined;
+	availability?: boolean | undefined;
+}
+const { ref, primaryLabel = "Download CV", availability = true } = Astro.props;
+---
+<div class="ctas">
+	<a class="btn-primary" href={withRef(site.cvPath, ref)} data-goatcounter-click="cta-cv">
+		{primaryLabel} <span class="arrow" aria-hidden="true">↓</span>
+	</a>
+	<span class="secondary">
+		or write to <a class="text-link" href={`mailto:${site.email}`} data-goatcounter-click="cta-email"
+			>{site.email}</a
+		> ·
+		<a class="text-link" href={site.github}>GitHub</a> ·
+		<a class="text-link" href={site.linkedin}>LinkedIn</a>
+	</span>
+</div>
+{availability && <AvailabilityBadge />}
+
+<style>
+	.ctas {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-4);
+	}
+	.secondary {
+		font-size: var(--t-small);
+		color: var(--ink-3);
+	}
+	.secondary .text-link {
+		min-height: 44px;
+	}
+</style>

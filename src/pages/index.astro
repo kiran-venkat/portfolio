@@ -1,20 +1,9 @@
 ---
-import "../styles/global.css";
+import BaseLayout from "../components/layout/BaseLayout.astro";
 ---
-
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="robots" content="noindex" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<title>Kiran RV</title>
-	</head>
-	<body class="grid min-h-dvh place-items-center bg-[#faf9f6] p-6 text-[#1b1b19] antialiased">
-		<main class="text-center">
-			<h1 class="text-3xl font-semibold tracking-tight">Kiran RV</h1>
-			<p class="mt-2 text-[#5c5b57]">Site under construction</p>
-		</main>
-	</body>
-</html>
+<BaseLayout title="Kiran RV">
+	<section class="wrap" style="padding-block: var(--s-9)">
+		<h1 class="serif" style="font-size: var(--t-h2); line-height: 1; margin: 0">Kiran RV</h1>
+		<p style="color: var(--ink-2)">Site under construction.</p>
+	</section>
+</BaseLayout>

@@ -1,0 +1,93 @@
+---
+/**
+ * Header (the masthead): brand, nav Work · How it works · CV, theme toggle.
+ * Demo and Notes join the nav when they exist (S10, S12).
+ */
+
+import { site } from "../../data/site";
+import type { NavKey } from "./nav";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+	active?: NavKey | undefined;
+}
+const { active = "home" } = Astro.props;
+const items: { key: NavKey | "how"; label: string; href: string; narrowHide?: boolean }[] = [
+	{ key: "work", label: "Work", href: "/#pillar-billing" },
+	{ key: "how", label: "How it works", href: "/#journey", narrowHide: true },
+	{ key: "cv", label: "CV", href: site.cvPath },
+];
+---
+<header class="masthead">
+	<div class="wrap mh-in">
+		<a href="/" class="brand"><span class="serif">{site.name}</span></a>
+		<nav aria-label="Primary">
+			<ul>
+				{
+					items.map((it) => (
+						<li class:list={{ "narrow-hide": it.narrowHide }}>
+							<a href={it.href} aria-current={active === it.key ? "page" : undefined}>
+								{it.label}
+							</a>
+						</li>
+					))
+				}
+				<li><ThemeToggle /></li>
+			</ul>
+		</nav>
+	</div>
+</header>
+
+<style>
+	.masthead {
+		border-bottom: 1px solid var(--rule-2);
+	}
+	.mh-in {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 72px;
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		font-size: 1.75rem;
+		letter-spacing: -0.01em;
+	}
+	nav ul {
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 12px;
+		font-size: var(--t-small);
+		color: var(--ink-2);
+		text-decoration: none;
+	}
+	nav a:hover {
+		color: var(--accent);
+	}
+	nav a[aria-current] {
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: var(--held);
+		text-decoration-thickness: 2px;
+	}
+	@media (max-width: 520px) {
+		nav a {
+			padding: 0 8px;
+		}
+		.narrow-hide {
+			display: none;
+		}
+	}
+</style>

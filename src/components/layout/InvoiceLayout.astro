@@ -1,0 +1,431 @@
+---
+/**
+ * InvoiceLayout: a case study set as an invoice (plan §6 moment 3). Extracted from the locked
+ * prototype's case page. Header (kicker, from-line, Project / Source / Terms), the title with an
+ * "Amount due" box, TL;DR, line items ("paid for with"), "Balance due" (the results), then the
+ * body (default slot), then the small print: every declared fact with its public source.
+ *
+ * Marks are numbered by the fact's index in `facts` (the page's frontmatter facts[]), the same
+ * numbers <Fact> uses in the body. The project line and the amount due carry view-transition
+ * names case-<slug>-title / case-<slug>-fig, matching the home CaseCard.
+ */
+
+import { site } from "../../data/site";
+import { fact } from "../../lib/facts";
+import SourceList from "../content/SourceList.astro";
+import TLDR from "../content/TLDR.astro";
+
+export interface LineItem {
+	item: string;
+	detail: string;
+	/** Fact id for a measured cost; else `cost` text. */
+	costFact?: string | undefined;
+	cost?: string | undefined;
+}
+interface Props {
+	slug: string;
+	project: string;
+	title: string;
+	/** Fact id shown in the Amount due box and first under Balance due. */
+	amountDue: string;
+	/** Every fact the page may render, in mark order. */
+	facts: readonly string[];
+	kicker?: string | undefined;
+	source?: { label: string | undefined; href: string } | undefined;
+	tldr?: readonly string[] | undefined;
+	items?: readonly LineItem[] | undefined;
+	/** Balance due rows (fact ids). Defaults to [amountDue]. */
+	due?: readonly string[] | undefined;
+	dueNote?: string | undefined;
+	comingSoon?: boolean | undefined;
+}
+const {
+	slug,
+	project,
+	title,
+	amountDue,
+	facts,
+	kicker = "Case study",
+	source,
+	tldr,
+	items,
+	due = [amountDue],
+	dueNote = "Paid in full. Every figure carries a mark; the small print below names the line it comes from.",
+	comingSoon = false,
+} = Astro.props;
+const markNo = (id: string) => facts.indexOf(id) + 1;
+const lead = fact(amountDue);
+const dueFacts = due.map((id) => fact(id));
+const ref = (id: string) => {
+	const n = markNo(id);
+	if (n === 0) throw new Error(`InvoiceLayout: fact ${id} is not in facts[]`);
+	return n;
+};
+---
+<div class="desk">
+	<article class="invoice" data-print-flat>
+		<header class="iv-top">
+			<div class="iv-from">
+				<p class="serif iv-word">{kicker}</p>
+				<p class="small-print">{site.name} · backend &amp; full stack engineer · {site.city}, {site.country}</p>
+			</div>
+			<dl class="iv-meta small-print">
+				<div><dt>Project</dt><dd style={`view-transition-name: case-${slug}-title`}>{project}</dd></div>
+				{source && <div><dt>Source</dt><dd><a href={source.href}>{source.label}</a></dd></div>}
+				<div><dt>Terms</dt><dd>every figure links to its source</dd></div>
+			</dl>
+		</header>
+
+		<div class="iv-title-row">
+			<h1 class="serif">{title}</h1>
+			<a class="amount-due" href="#due-title">
+				<span class="small-print">Amount due</span>
+				<span class="ad-fig serif" style={`view-transition-name: case-${slug}-fig`} data-fact={lead.id}
+					>{lead.display}</span
+				>
+				<span class="ad-label">{lead.label}</span>
+			</a>
+		</div>
+
+		{comingSoon && <p class="iv-soon"><span class="stamp stamp-held">coming soon</span> The full case study is being written. The figures above are final.</p>}
+
+		{tldr && tldr.length > 0 && <TLDR items={tldr} />}
+
+		{
+			items && items.length > 0 && (
+				<section aria-labelledby="li-title">
+					<h2 id="li-title" class="sr-only">Line items</h2>
+					<table class="items">
+						<thead>
+							<tr><th scope="col">Description</th><th scope="col" class="r">Paid for with</th></tr>
+						</thead>
+						<tbody>
+							{items.map((it) => {
+								const f = it.costFact ? fact(it.costFact) : undefined;
+								return (
+									<tr>
+										<td>
+											<span class="it-name">{it.item}</span>
+											<span class="it-detail">{it.detail}</span>
+										</td>
+										<td class="r it-cost mono">
+											{f ? (
+												<>
+													<span data-fact={f.id}>{f.display} {f.label}</span>
+													<a class="mark-ref" href={`#src-${f.id}`} aria-label={`Source ${ref(f.id)}`}>
+														<sup>{ref(f.id)}</sup>
+													</a>
+												</>
+											) : (
+												it.cost
+											)}
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</section>
+			)
+		}
+
+		<section class="due" aria-labelledby="due-title">
+			<div class="due-head">
+				<h2 id="due-title" class="serif">Balance due</h2>
+				<p class="due-note">{dueNote}</p>
+			</div>
+			<dl class="due-list">
+				{
+					dueFacts.map((f, i) => (
+						<div class:list={["due-row", { lead: i === 0 }]}>
+							<dt>
+								{f.label}
+								<a class="mark-ref" href={`#src-${f.id}`} aria-label={`Source ${ref(f.id)}`}>
+									<sup>{ref(f.id)}</sup>
+								</a>
+							</dt>
+							<dd class:list={[i === 0 ? "serif" : "mono"]}>
+								<span data-count data-fact={f.id}>{f.display}</span>
+							</dd>
+						</div>
+					))
+				}
+			</dl>
+			<span class="stamp stamp-paid due-stamp" aria-hidden="true">measured ✓</span>
+		</section>
+
+		<div class="iv-body prose"><slot /></div>
+
+		<SourceList ids={facts} />
+	</article>
+</div>
+<script>
+	import { countUpOnView } from "../../scripts/countup";
+
+	countUpOnView();
+</script>
+
+<style>
+	.desk {
+		padding: var(--s-7) var(--margin) 0;
+	}
+	.invoice {
+		max-width: 1040px;
+		margin: 0 auto;
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+		padding: clamp(24px, 5vw, 72px);
+		position: relative;
+	}
+	.iv-top {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-6);
+		flex-wrap: wrap;
+		padding-bottom: var(--s-5);
+		border-bottom: 2px solid var(--ink);
+	}
+	.iv-word {
+		margin: 0;
+		font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+		line-height: 0.9;
+		font-style: italic;
+	}
+	.iv-from .small-print {
+		margin: var(--s-2) 0 0;
+	}
+	.iv-meta {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		min-width: min(300px, 100%);
+	}
+	.iv-meta div {
+		display: grid;
+		grid-template-columns: 8ch 1fr;
+		gap: var(--s-3);
+	}
+	.iv-meta dt {
+		color: var(--ink-3);
+	}
+	.iv-meta dd {
+		margin: 0;
+		color: var(--ink);
+		width: fit-content;
+	}
+	.iv-meta a {
+		overflow-wrap: anywhere;
+		display: inline-block;
+		min-height: 24px;
+	}
+	.iv-title-row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-6);
+		align-items: end;
+		margin: var(--s-7) 0 var(--s-6);
+	}
+	.amount-due {
+		display: grid;
+		gap: 4px;
+		justify-items: end;
+		text-align: right;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--ink);
+		text-decoration: none;
+		max-width: 220px;
+	}
+	.amount-due:hover {
+		border-color: var(--accent);
+	}
+	.ad-fig {
+		font-size: 4.5rem;
+		line-height: 0.85;
+		color: var(--credit);
+		white-space: nowrap;
+	}
+	.ad-label {
+		font-size: var(--t-micro);
+		color: var(--ink-2);
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 0.98;
+		letter-spacing: -0.015em;
+		max-width: 18ch;
+		text-wrap: balance;
+	}
+	.iv-soon {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin: 0 0 var(--s-6);
+		color: var(--ink-2);
+		font-size: var(--t-small);
+	}
+	.items {
+		width: 100%;
+		border-collapse: collapse;
+	}
+	.items thead th {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-weight: 400;
+		font-size: 1.125rem;
+		text-align: left;
+		color: var(--ink-2);
+		padding: 0 0 var(--s-2);
+		border-bottom: 1px solid var(--ink);
+	}
+	.items tbody tr {
+		border-bottom: 1px solid var(--rule);
+	}
+	.items td {
+		padding: var(--s-4) 0;
+		vertical-align: top;
+	}
+	.it-name {
+		display: block;
+		font-weight: 500;
+		color: var(--ink);
+	}
+	.it-detail {
+		display: block;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		max-width: 56ch;
+		margin-top: 2px;
+	}
+	.r {
+		text-align: right !important;
+	}
+	.it-cost {
+		font-size: var(--t-micro);
+		color: var(--held);
+		width: 32%;
+		padding-left: var(--s-5) !important;
+	}
+	.mark-ref {
+		color: var(--accent);
+		text-decoration: none;
+		display: inline-block;
+		min-width: 14px;
+		text-align: center;
+	}
+	.mark-ref sup {
+		font-family: var(--font-mono);
+		font-size: 10px;
+	}
+	.due {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1.6fr;
+		gap: var(--s-6);
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 3px double var(--ink);
+	}
+	.due h2 {
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 1;
+		font-style: italic;
+	}
+	.due-note {
+		margin: var(--s-4) 0 0;
+		max-width: 30ch;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		line-height: 1.55;
+	}
+	.due-list {
+		margin: 0;
+	}
+	.due-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-5);
+		padding: var(--s-2) 0;
+		border-bottom: 1px dotted var(--rule-2);
+	}
+	.due-row dt {
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		max-width: 34ch;
+	}
+	.due-row dd {
+		margin: 0;
+		font-size: 1.75rem;
+		line-height: 1.1;
+		white-space: nowrap;
+	}
+	.due-row.lead dd {
+		font-size: clamp(5rem, 3.5rem + 6vw, 9rem);
+		line-height: 0.85;
+		color: var(--credit);
+	}
+	.due-stamp {
+		position: absolute;
+		right: 2%;
+		top: -18px;
+		font-size: 13px;
+		padding: 4px 10px;
+		transform: rotate(-6deg);
+		background: var(--paper);
+	}
+	.iv-body {
+		margin-top: var(--s-8);
+		--sn-w: 13rem;
+		--sn-gap: 2rem;
+	}
+	.iv-body:empty {
+		display: none;
+	}
+	@media (min-width: 1100px) {
+		/* Leave the right margin of the sheet for sidenotes. */
+		.iv-body {
+			max-width: calc(100% - 15rem);
+		}
+	}
+	@media (max-width: 760px) {
+		.iv-title-row {
+			grid-template-columns: 1fr;
+		}
+		.amount-due {
+			justify-items: start;
+			text-align: left;
+		}
+		.due {
+			grid-template-columns: 1fr;
+			gap: var(--s-4);
+		}
+		.items thead {
+			display: none;
+		}
+		.items tr,
+		.items td {
+			display: block;
+			width: auto !important;
+		}
+		.items td {
+			padding: var(--s-2) 0 0;
+		}
+		.items td.r {
+			text-align: left !important;
+			padding: var(--s-2) 0 var(--s-4) !important;
+		}
+		.due-row {
+			flex-direction: column-reverse;
+			align-items: flex-start;
+			gap: 4px;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.iv-meta dd,
+		.ad-fig {
+			view-transition-name: none !important;
+		}
+	}
+</style>

@@ -1,0 +1,268 @@
+---
+/**
+ * AuditReport: pillar 2's signature moment (plan §6 item 5). It is the second paper document beside
+ * the hero's statement of account: an audit report with one graded transcript line, where the old
+ * grader's PASS is struck out in red pencil and replaced by the audited grader's FAIL. Attached to it
+ * is "Schedule 1", the auditor's adjustments (the 81.3 → 72.4 waterfall), set as a real table with
+ * floating bars.
+ *
+ * Static HTML, SVG and CSS. It is complete with JS off and with reduced motion. An optional ~0.6 KB
+ * script (bottom) arms a one-time reveal when the block is below the fold: bars grow, the strike is
+ * drawn, then the FAIL stamp lands. Every number comes from facts: va-weekday, va-waterfall,
+ * va-audit, va-evalset.
+ */
+import { fact, sourceLabel } from '../../lib/facts';
+
+const weekday = fact('va-weekday');
+const waterfall = fact('va-waterfall');
+const audit = fact('va-audit');
+const evalset = fact('va-evalset');
+
+const [saidDay, saidDate] = weekday.display.split(' ') as [string, string];
+const rows = (waterfall.data ?? []).map((r) => ({ step: String(r.step), value: Number(r.value) }));
+const first = rows[0]!;
+const last = rows[rows.length - 1]!;
+
+// Floating-bar geometry on a shared, labelled 70–90 % axis (every value sits inside it).
+const LO = 70, HI = 90, W = 200, H = 18;
+const x = (v: number) => ((v - LO) / (HI - LO)) * W;
+const ticks = [70, 75, 80, 85, 90];
+type Row = { step: string; value: number; kind: 'total' | 'up' | 'down' | 'flat'; from: number };
+const table: Row[] = rows.map((r, i) => {
+  if (i === 0) return { ...r, kind: 'total', from: r.value };
+  const prev = rows[i - 1]!.value;
+  return { ...r, from: prev, kind: r.value > prev ? 'up' : r.value < prev ? 'down' : 'flat' };
+});
+const fmt = (v: number) => v.toFixed(1);
+const KIND_TEXT = { total: 'reported', up: 'raises it', down: 'lowers it', flat: 'no change' } as const;
+---
+<div class="audit-block" data-audit data-facts="va-weekday va-waterfall va-audit va-evalset">
+  <div class="wrap audit-grid">
+    <article class="aud-doc" aria-labelledby="aud-title">
+      <svg class="aud-staple" viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path d="M3 12 L18 4 M22 12 L37 4" /></svg>
+      <header class="aud-head">
+        <div>
+          <h3 id="aud-title" class="serif">Audit report</h3>
+          <p class="small-print">voice agent · eval baseline v2 · re-check of the grader</p>
+        </div>
+        <dl class="aud-meta small-print">
+          <div><dt>sample</dt><dd>{evalset.display} {evalset.label}</dd></div>
+          <div><dt>finding</dt><dd>rule 4 · a wrong weekday for a date</dd></div>
+        </dl>
+      </header>
+
+      <section class="aud-exhibit" aria-labelledby="aud-ex">
+        <h4 id="aud-ex" class="aud-ex-h serif">Exhibit A <span>· one graded line from a transcript</span></h4>
+        <blockquote class="aud-quote">
+          <span class="aud-who small-print">agent</span>
+          <p class="mono">“… <span class="aud-flag">{saidDay}<svg class="aud-ring" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M8 22 C 6 8, 60 2, 108 10 C 122 14, 116 34, 70 36 C 34 38, 4 32, 14 16" /></svg></span> {saidDate} …”</p>
+        </blockquote>
+
+        <div class="aud-verdicts">
+          <div class="aud-v old">
+            <span class="aud-v-who small-print">old grader</span>
+            <span class="aud-v-mark">
+              <span class="stamp stamp-paid aud-stamp">pass ✓</span>
+              <svg class="aud-strike" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="100" d="M2 11.5 C 28 9.5, 66 11, 98 8.5" /></svg>
+            </span>
+            <span class="sr-only">(struck out by the audit)</span>
+          </div>
+          <div class="aud-v new">
+            <span class="aud-v-who small-print">audited grader</span>
+            <span class="aud-v-mark"><span class="stamp stamp-refused aud-stamp aud-fail">fail ✕</span></span>
+            <span class="aud-note serif">{saidDate} is a Thursday</span>
+          </div>
+        </div>
+        <p class="aud-src small-print"><a href={weekday.publicSource.url} title={weekday.claim}>[{sourceLabel(weekday)}]</a></p>
+      </section>
+    </article>
+
+    <figure class="aud-sched" aria-labelledby="aud-sched-h">
+      <figcaption>
+        <span class="aud-sched-tag small-print">Schedule 1, attached</span>
+        <h4 id="aud-sched-h" class="serif">The auditor’s adjustments</h4>
+        <p>Reported pass rate, re-stated one rule at a time.</p>
+      </figcaption>
+      <table class="adj">
+        <caption class="sr-only">Pass rate in percent after each adjustment, from {fmt(first.value)} reported to {fmt(last.value)} restated.</caption>
+        <thead>
+          <tr><th scope="col">adjustment</th><th scope="col" class="adj-barh"><span class="sr-only">change</span></th><th scope="col" class="num">pass&nbsp;rate&nbsp;%</th></tr>
+        </thead>
+        <tbody>
+          {table.map((r, i) => (
+            <tr class:list={['adj-row', `k-${r.kind}`]} style={`--i: ${i}`}>
+              <th scope="row">{r.step}<span class="sr-only">: {KIND_TEXT[r.kind]}</span></th>
+              <td class="adj-bar" aria-hidden="true">
+                <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" focusable="false" aria-hidden="true">
+                  {ticks.map((t) => <line class="adj-grid" x1={x(t)} x2={x(t)} y1="0" y2={H} />)}
+                  {r.kind === 'total' && <rect class="adj-total" x={x(r.value) - 1.5} y="2" width="3" height={H - 4} />}
+                  {r.kind === 'flat' && <rect class="adj-flat" x={x(r.value) - 1} y="5" width="2" height={H - 10} />}
+                  {(r.kind === 'up' || r.kind === 'down') && (
+                    <g class="adj-seg" style={`transform-origin: ${x(r.from)}px 50%`}>
+                      <rect x={Math.min(x(r.from), x(r.value))} y="5" width={Math.max(2, Math.abs(x(r.value) - x(r.from)))} height={H - 10} rx="1.5" />
+                      {r.kind === 'up'
+                        ? <path d={`M${x(r.value) + 1} 3 L${x(r.value) + 7} ${H / 2} L${x(r.value) + 1} ${H - 3} Z`} />
+                        : <path d={`M${x(r.value) - 1} 3 L${x(r.value) - 7} ${H / 2} L${x(r.value) - 1} ${H - 3} Z`} />}
+                    </g>
+                  )}
+                </svg>
+              </td>
+              <td class="num mono">{fmt(r.value)}</td>
+            </tr>
+          ))}
+          <tr class="adj-row k-restated" style={`--i: ${table.length}`}>
+            <th scope="row" class="serif">Restated</th>
+            <td class="adj-bar" aria-hidden="true">
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" focusable="false" aria-hidden="true">
+                {ticks.map((t) => <line class="adj-grid" x1={x(t)} x2={x(t)} y1="0" y2={H} />)}
+                <rect class="adj-total" x={x(last.value) - 1.5} y="2" width="3" height={H - 4} />
+              </svg>
+            </td>
+            <td class="num mono">{fmt(last.value)}</td>
+          </tr>
+        </tbody>
+        <tfoot aria-hidden="true">
+          <tr>
+            <td></td>
+            <td class="adj-axis">{ticks.map((t) => <span style={`left: ${(x(t) / W) * 100}%`}>{t}</span>)}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="adj-due">
+        <span class="adj-due-label serif">Pass rate, re-stated</span>
+        <span class="adj-due-fig serif">{audit.display}</span>
+      </div>
+      <p class="adj-legend small-print">
+        <span><svg viewBox="0 0 14 10" aria-hidden="true"><rect class="lg-up" x="0" y="3" width="8" height="4" rx="1" /><path class="lg-up" d="M9 1 L13 5 L9 9 Z" /></svg> raises the rate</span>
+        <span><svg viewBox="0 0 14 10" aria-hidden="true"><rect class="lg-down" x="6" y="3" width="8" height="4" rx="1" /><path class="lg-down" d="M5 1 L1 5 L5 9 Z" /></svg> lowers it</span>
+        <span>axis 70–90 %</span>
+      </p>
+      <p class="aud-src small-print"><a href={waterfall.publicSource.url} title={waterfall.claim}>[{sourceLabel(waterfall)}]</a></p>
+    </figure>
+  </div>
+</div>
+
+<script>
+  // Optional reveal (~0.6 KB). Only when motion is allowed and the block starts below the fold;
+  // otherwise the finished document shows as is (also the JS-off and reduced-motion state).
+  const el = document.querySelector<HTMLElement>('[data-audit]');
+  if (el && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      && el.getBoundingClientRect().top > innerHeight) {
+    el.classList.add('is-armed');
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); requestAnimationFrame(() => el.classList.add('is-in')); }
+    }, { threshold: 0.35 });
+    io.observe(el);
+  }
+</script>
+
+<style>
+  .audit-block { padding-top: var(--s-7); }
+  .audit-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: start; }
+
+  /* The audit report: a stapled sheet, tilted the other way from the statement. */
+  .aud-doc {
+    grid-column: 1 / span 7; position: relative; background: var(--paper); box-shadow: var(--shadow-paper);
+    padding: var(--s-6) var(--s-6) var(--s-5); transform: rotate(0.6deg); z-index: 1;
+  }
+  .aud-staple { position: absolute; top: 14px; left: 18px; width: 40px; height: 16px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; }
+  .aud-head { display: grid; gap: var(--s-3); padding-bottom: var(--s-3); border-bottom: 2px solid var(--ink); }
+  .aud-head h3 { margin: 0 0 var(--s-1); font-size: var(--t-h3); line-height: 1; }
+  .aud-head p { margin: 0; }
+  .aud-meta { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--s-4); }
+  .aud-meta div { display: contents; }
+  .aud-meta dt { color: var(--ink-3); }
+  .aud-meta dd { margin: 0; color: var(--ink-2); }
+
+  .aud-exhibit { padding-top: var(--s-5); }
+  .aud-ex-h { margin: 0 0 var(--s-4); font-size: 1.25rem; font-style: italic; font-weight: 400; }
+  .aud-ex-h span { font-style: normal; font-family: var(--font-sans); font-size: var(--t-small); color: var(--ink-3); }
+  .aud-quote { margin: 0; display: grid; grid-template-columns: 7ch 1fr; align-items: baseline; gap: var(--s-3); padding: var(--s-4) 0; border-block: 1px dotted var(--rule-2); }
+  .aud-quote p { margin: 0; font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); color: var(--ink); letter-spacing: -0.01em; }
+  .aud-who { color: var(--ink-3); }
+  .aud-flag { position: relative; display: inline-block; }
+  .aud-ring { position: absolute; left: -14%; top: -30%; width: 128%; height: 160%; overflow: visible; fill: none; stroke: var(--refused); stroke-width: 2; stroke-linecap: round; }
+
+  .aud-verdicts { display: grid; gap: var(--s-3); padding-top: var(--s-4); }
+  .aud-v { display: grid; grid-template-columns: 13ch auto 1fr; align-items: center; gap: var(--s-4); min-height: 44px; }
+  .aud-v-who { color: var(--ink-3); }
+  .aud-v-mark { position: relative; display: inline-flex; justify-self: start; }
+  .aud-stamp { font-size: 15px; padding: 6px 14px; transform: rotate(-3deg); }
+  .old .aud-stamp { opacity: 0.8; }
+  .aud-strike { position: absolute; left: -10%; top: 0; width: 120%; height: 100%; overflow: visible; fill: none; stroke: var(--refused); stroke-width: 1.6; stroke-linecap: round; }
+  .aud-fail { transform: rotate(-5deg) scale(1.08); }
+  .aud-note { font-style: italic; font-size: 1.375rem; color: var(--refused); line-height: 1.1; }
+  .aud-src { margin: var(--s-4) 0 0; }
+  .aud-src a { text-decoration: none; display: inline-flex; min-height: 24px; align-items: center; overflow-wrap: anywhere; }
+  .aud-src a:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Schedule 1: a narrower sheet clipped behind the report, tilted back. */
+  .aud-sched {
+    grid-column: 8 / span 5; margin: var(--s-8) 0 0 calc(-1 * var(--s-6)); background: var(--paper-2); box-shadow: var(--shadow-paper);
+    padding: var(--s-5) var(--s-5) var(--s-4) calc(var(--s-5) + var(--s-6)); transform: rotate(-0.8deg);
+  }
+  .aud-sched figcaption { margin-bottom: var(--s-3); }
+  .aud-sched-tag { display: block; margin-bottom: var(--s-1); }
+  .aud-sched h4 { margin: 0; font-size: var(--t-h3); line-height: 1.05; font-weight: 400; }
+  .aud-sched figcaption p { margin: var(--s-1) 0 0; font-size: var(--t-small); color: var(--ink-2); }
+
+  .adj { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .adj thead th { font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 400; color: var(--ink-3); text-align: left; padding: 0 0 6px; border-bottom: 1px solid var(--ink); }
+  .adj th.num, .adj td.num { text-align: right; }
+  .adj-row th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 7px var(--s-3) 7px 0; line-height: 1.25; }
+  .adj-row td { padding: 7px 0; border-bottom: 1px dotted var(--rule-2); }
+  .adj-row th { border-bottom: 1px dotted var(--rule-2); }
+  .adj-row td.num { padding-left: var(--s-3); color: var(--ink); white-space: nowrap; }
+  .adj-bar { width: 42%; }
+  .adj-bar svg { display: block; width: 100%; height: 18px; overflow: visible; }
+  .adj-grid { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .adj-total { fill: var(--ink); }
+  .adj-flat { fill: var(--ink-3); }
+  .k-up .adj-seg, .lg-up { fill: var(--credit); }
+  .k-down .adj-seg, .lg-down { fill: var(--refused); }
+  .k-down th, .k-down td.num { color: var(--ink); font-weight: 500; }
+  .k-total th, .k-restated th { color: var(--ink); }
+  .k-restated th, .k-restated td { border-top: 3px double var(--ink); border-bottom: 0; }
+  .k-restated th { font-size: 1.125rem; font-style: italic; }
+  .k-restated td.num { font-size: 1rem; }
+  .adj-axis { position: relative; height: 18px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+  .adj-axis span { position: absolute; top: 4px; transform: translateX(-50%); }
+
+  .adj-due { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--rule-2); }
+  .adj-due-label { font-style: italic; font-size: 1.25rem; }
+  .adj-due-fig { font-size: clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem); line-height: 1; white-space: nowrap; }
+  .adj-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: var(--s-3) 0 0; }
+  .adj-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .adj-legend svg { width: 14px; height: 10px; }
+
+  /* Optional reveal: only after JS has armed it. Final state = the static document. */
+  .is-armed .adj-seg { transform: scaleX(0); transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i) * 110ms); }
+  .is-armed .adj-total { opacity: 0; transition: opacity 300ms ease; transition-delay: calc(var(--i) * 110ms); }
+  .is-armed .aud-ring path, .is-armed .aud-strike path { stroke-dasharray: 101; stroke-dashoffset: 101; transition: stroke-dashoffset 520ms cubic-bezier(0.4, 0, 0.2, 1); }
+  .is-armed .aud-ring path { transition-delay: 500ms; }
+  .is-armed .aud-strike path { transition-delay: 900ms; }
+  .is-armed .aud-fail { opacity: 0; transform: rotate(-12deg) scale(1.7); transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 1350ms, opacity 160ms ease 1350ms; }
+  .is-armed .aud-note { opacity: 0; transform: translateX(-6px); transition: opacity 420ms ease 1650ms, transform 420ms ease 1650ms; }
+  .is-armed.is-in .adj-seg { transform: none; }
+  .is-armed.is-in .adj-total { opacity: 1; }
+  .is-armed.is-in .aud-ring path, .is-armed.is-in .aud-strike path { stroke-dashoffset: 0; }
+  .is-armed.is-in .aud-fail { opacity: 1; transform: rotate(-5deg) scale(1.08); }
+  .is-armed.is-in .aud-note { opacity: 1; transform: none; }
+
+  @media (max-width: 960px) {
+    .aud-doc, .aud-sched { grid-column: 1 / -1; transform: none; }
+    .aud-doc { padding: calc(var(--s-6) + var(--s-1)) var(--s-4) var(--s-4); }
+    .aud-sched { margin: calc(-1 * var(--s-2)) var(--s-3) 0; padding: var(--s-5) var(--s-4) var(--s-4); }
+    .aud-v { grid-template-columns: 1fr auto; row-gap: var(--s-1); }
+    .aud-v-who { grid-column: 1 / -1; }
+    .aud-note { grid-column: 1 / -1; }
+    .aud-quote { grid-template-columns: 1fr; gap: var(--s-1); }
+  }
+  @media (max-width: 560px) {
+    .aud-sched { margin-inline: var(--s-2); }
+    .adj-bar { width: 32%; }
+    .adj-due { flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+  }
+  @media print { .aud-doc, .aud-sched { transform: none; box-shadow: none; } }
+</style>

@@ -1,0 +1,16 @@
+# Kitchen-sink example: the reserve → provider → settle path, generic (no internal names).
+direction: right
+
+request: Request
+wallet: Wallet {
+  shape: cylinder
+}
+provider: LLM provider
+ledger: Ledger {
+  shape: page
+}
+
+request -> wallet: "1. reserve worst case"
+wallet -> provider: "2. call"
+provider -> wallet: "3. stream ends: settle"
+wallet -> ledger: "4. balanced posting"

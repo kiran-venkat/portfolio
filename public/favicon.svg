@@ -1,13 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 	<title>Kiran RV</title>
 	<style>
-		rect { fill: #1b1b19; }
-		text { fill: #faf9f6; }
+		circle { stroke: #1d7346; }
 		@media (prefers-color-scheme: dark) {
-			rect { fill: #e7e5e0; }
-			text { fill: #111312; }
+			circle { stroke: #6fcf98; }
 		}
 	</style>
-	<rect width="32" height="32" rx="4" />
-	<text x="16" y="22" font-family="ui-monospace, monospace" font-size="16" font-weight="600" text-anchor="middle">K</text>
+	<circle cx="8" cy="8" r="6" fill="none" stroke-width="2" />
 </svg>

@@ -1,0 +1,57 @@
+---
+/**
+ * /cv: interim CV on the ReceiptCv shell, so the home page's primary CTA resolves.
+ * Content from the locked design (cv-brief); S7 owns /cv (print to ≤ 2 A4 pages, the PDF).
+ */
+import CvLayout from "../components/layout/CvLayout.astro";
+import ReceiptCv from "../components/signature/ReceiptCv.astro";
+import { fact } from "../lib/facts";
+
+const f = (id: string) => fact(id).display;
+const fx = fact("sp-fx");
+const totals = [
+	{ k: "subscriptions on the platform", id: "sp-subs" },
+	{ k: "Stripe events a day", id: "sp-events" },
+	{ k: "prepaid credit wallets", id: "sp-wallets" },
+	{ k: "outbound webhooks a month", id: "sp-webhooks" },
+	{ k: "audit ledger events", id: "sp-audit" },
+];
+---
+<CvLayout description="Kiran RV's CV: backend & full stack engineer for payments, billing and AI infrastructure.">
+	<ReceiptCv>
+		<section aria-labelledby="r-sum">
+			<h2 id="r-sum">SUMMARY</h2>
+			<p>
+				Backend &amp; full stack engineer: payments, billing and AI infrastructure that stay correct at scale.
+				{f("sp-tenure")} building and running SparrowPay, a billing platform for {f("sp-products").replace(" products", " SaaS products")}
+				({f("sp-subs")} subscriptions, {f("sp-events")} Stripe events a day), from the Postgres ledger to an embeddable React billing SDK.
+				I also build AI infrastructure: an LLM gateway with a double-entry credit ledger, and a real-time voice AI agent with an eval harness and RAG.
+			</p>
+		</section>
+
+		<section aria-labelledby="r-exp">
+			<h2 id="r-exp">EXPERIENCE</h2>
+			<p class="r-item"><span><strong>Software Engineer, Payments &amp; Billing Platform</strong><br />SurveySparrow · Chennai</span><span class="r-qty">{f("sp-tenure")}</span></p>
+			<ul>
+				<li>Led backend development of the subscription engine behind SparrowPay: backdated subscriptions, shorter payment cycles, subscription phases, extensions and early renewal invoicing, on Stripe across multiple accounts.</li>
+				<li>Built prepaid and postpaid usage billing: {f("sp-wallets")} credit wallets credited only after Stripe confirms payment, every debit idempotent on the product’s transaction ID, and overage billed on metered subscriptions.</li>
+				<li>Built a webhook inbox that stores and deduplicates {f("sp-events")} Stripe events a day before acknowledging them, with failed events kept for replay. Hardened outbound delivery ({f("sp-webhooks")} a month) with timeouts, stall recovery and backoff retries.</li>
+				<li>Designed an append-only PostgreSQL audit ledger ({f("sp-audit")} events) that ties every billing change to a verified person or system; ran weekly Stripe-to-database reconciliation.</li>
+				<li>Handled GST, tax IDs, discounts and multi-currency. {fx.claim} <em>({fx.caption})</em></li>
+				<li>Contributed to an internal LLM agent for billing ops (LangChain/LangGraph).</li>
+				<li>Built Bill Sparrow, an embeddable React billing SDK. Introduced a spec → plan → tested-slice Claude Code workflow for the team.</li>
+				<li>Worked directly with customers, CSMs and sales on billing requirements and escalations. Sole developer for a period.</li>
+			</ul>
+		</section>
+
+		<section aria-labelledby="r-tot" class="r-totals">
+			<h2 id="r-tot">ON THE PLATFORM</h2>
+			<dl>
+				{totals.map((t) => <div><dt>{t.k}</dt><dd data-fact={t.id}>{f(t.id)}</dd></div>)}
+			</dl>
+			<p class="r-total"><span>TOTAL TENURE</span><strong>{f("sp-tenure")}</strong></p>
+		</section>
+
+		<p class="r-more">· · · continued: projects, skills and education on the full CV · · ·</p>
+	</ReceiptCv>
+</CvLayout>

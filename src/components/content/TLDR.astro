@@ -1,0 +1,41 @@
+---
+/** TLDR: "In three lines" for busy readers, as on the invoice. Items as a prop, or a slot. */
+interface Props {
+	items?: readonly string[] | undefined;
+	title?: string | undefined;
+}
+const { items, title = "In three lines" } = Astro.props;
+---
+<aside class="tldr" aria-label="TL;DR for busy readers">
+	<p class="serif tldr-h">{title}</p>
+	{items ? <ol>{items.map((t) => <li>{t}</li>)}</ol> : <div class="tldr-body"><slot /></div>}
+</aside>
+
+<style>
+	.tldr {
+		margin: 0 0 var(--s-7);
+		padding: var(--s-4) var(--s-5);
+		background: var(--paper-2);
+		border-left: 3px solid var(--held);
+		max-width: 70ch;
+	}
+	.tldr-h {
+		margin: 0 0 var(--s-2);
+		font-style: italic;
+		font-size: 1.375rem;
+	}
+	ol {
+		margin: 0;
+		padding-left: 1.2em;
+		list-style: decimal;
+		display: grid;
+		gap: 6px;
+		color: var(--ink-2);
+	}
+	.tldr-body {
+		color: var(--ink-2);
+	}
+	.tldr-body :global(p) {
+		margin: 0;
+	}
+</style>

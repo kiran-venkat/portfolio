@@ -1,0 +1,101 @@
+---
+/**
+ * PillarSection: a part opening, as in a book: a hanging roman numeral, a 3px double rule, the
+ * part title with an italic accent line, and a dek. The part's content goes in the slot. Zero JS.
+ * Takes a pillar id and an order (plan §10); title/accent/dek/id can be overridden.
+ */
+import { type PillarId, pillars, ROMAN } from "../../data/pillars";
+
+interface Props {
+	pillar: PillarId;
+	/** 1-based position on the page; sets the numeral (I., II.). */
+	order: number;
+	id?: string | undefined;
+	title?: string | undefined;
+	accent?: string | undefined;
+	dek?: string | undefined;
+}
+const p = pillars[Astro.props.pillar];
+const {
+	order,
+	id = p.anchor,
+	title = p.title,
+	accent = p.accent,
+	dek = p.dek,
+} = Astro.props;
+const numeral = ROMAN[order - 1] ?? `${order}.`;
+---
+<section id={id} class="pillar" aria-labelledby={`${id}-title`} data-pillar={Astro.props.pillar}>
+	<header class="wrap pillar-head">
+		<span class="pillar-num serif" aria-hidden="true">{numeral}</span>
+		<h2 id={`${id}-title`} class="pillar-title serif">
+			{title}{accent && <> <em>{accent}</em></>}
+		</h2>
+		<p class="pillar-dek">{dek}</p>
+	</header>
+	<slot />
+</section>
+
+<style>
+	.pillar {
+		padding-top: var(--s-10);
+	}
+	.pillar-head {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-3);
+		border-top: 3px double var(--ink);
+		padding-top: var(--s-6);
+		align-items: end;
+	}
+	.pillar-num {
+		grid-column: 1 / span 1;
+		grid-row: 1;
+		align-self: start;
+		font-style: italic;
+		font-size: var(--t-h2);
+		line-height: 0.85;
+		color: var(--accent);
+	}
+	.pillar-title {
+		grid-column: 2 / span 7;
+		grid-row: 1;
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 0.98;
+		letter-spacing: -0.015em;
+		font-weight: 400;
+		text-wrap: balance;
+	}
+	.pillar-title em {
+		font-style: italic;
+		color: var(--accent);
+	}
+	.pillar-dek {
+		grid-column: 9 / span 4;
+		grid-row: 1;
+		margin: 0;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		line-height: 1.6;
+		max-width: 40ch;
+	}
+	@media (max-width: 960px) {
+		.pillar {
+			padding-top: var(--s-9);
+		}
+		.pillar-num {
+			grid-column: 1 / -1;
+			font-size: var(--t-h3);
+		}
+		.pillar-title {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+		.pillar-dek {
+			grid-column: 1 / -1;
+			grid-row: 3;
+		}
+	}
+</style>

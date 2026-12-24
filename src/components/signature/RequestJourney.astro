@@ -1,0 +1,182 @@
+---
+import { journey } from '../../data/ledger';
+
+// T-accounts for the worked example (wallet 100, bound 8, actual 5).
+// customer_available is a liability (credit-normal): a debit lowers what the customer can spend.
+type Row = { side: 'Dr' | 'Cr'; text: string; amt: string; step: number; muted?: boolean };
+const accounts: { name: string; rows: Row[]; balance: string; x: number }[] = [
+  { name: 'customer_available', x: 20, balance: '95', rows: [
+    { side: 'Cr', text: 'opening', amt: '100', step: -1, muted: true },
+    { side: 'Dr', text: 'reserve', amt: '8', step: 0 },
+    { side: 'Cr', text: 'settle', amt: '3', step: 3 },
+  ] },
+  { name: 'customer_reserved', x: 250, balance: '0', rows: [
+    { side: 'Cr', text: 'reserve', amt: '8', step: 0 },
+    { side: 'Dr', text: 'settle', amt: '8', step: 3 },
+  ] },
+  { name: 'revenue_usage', x: 480, balance: '5', rows: [
+    { side: 'Cr', text: 'settle', amt: '5', step: 3 },
+  ] },
+];
+const nodes = [
+  { key: 'reserve', x: 110, y: 74 },
+  { key: 'provider', x: 250, y: 40 },
+  { key: 'stream', x: 400, y: 70 },
+  { key: 'settle', x: 560, y: 46 },
+];
+---
+<section id="journey" class="journey" data-journey aria-labelledby="journey-title">
+  <div class="wrap jr-head">
+    <h3 id="journey-title" class="serif">One request, <em>posted</em> in five movements.</h3>
+    <p>Here’s a single request worked through on paper. The wallet holds 100 credits; the request could cost up to 8 and ends up costing 5. Every credit lands in an account, and every entry balances.</p>
+    <p class="small-print">Worked example. Journal shapes from the public llm-gateway repo, docs/plans/usage-billing.md §3.2.</p>
+  </div>
+  <div class="jr-stage">
+    <div class="wrap jr-grid">
+      <ol class="jr-steps">
+        {journey.map((s, i) => (
+          <li class="jr-step" data-step={i}>
+            <h3 class="serif">{s.title}</h3>
+            <p>{s.body}</p>
+            {(s.postings.length > 0 || s.note) && (
+              <p class="jr-inline small-print">
+                {s.postings.map((p) => <span>{p.side} {p.account} {p.amount}<br /></span>)}
+                {s.note && <span class="jr-note">{s.note}</span>}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a sideways-scrolling region must be keyboard-focusable (axe scrollable-region-focusable) -->
+      <section class="jr-sheet" tabindex="0" aria-label="Worked example on paper (scrolls sideways on small screens)">
+        <p class="jr-index small-print" aria-hidden="true">
+          {journey.map((s, i) => <span data-step={i}>{s.title.toLowerCase()}</span>)}
+        </p>
+        <svg viewBox="0 0 700 430" class="jr-svg" role="img" aria-labelledby="jr2-title jr2-desc">
+          <title id="jr2-title">A request drawn as a route, and three T-accounts filling in.</title>
+          <desc id="jr2-desc">Reserve: debit customer_available 8, credit customer_reserved 8. Settle: debit customer_reserved 8, credit revenue_usage 5, credit customer_available 3. Final balances: available 95, reserved 0, revenue 5.</desc>
+          <g class="ink">
+            <path class="halo" data-step="0" d="M14 90 C 50 92, 70 80, 104 76" />
+            <path data-step="0" d="M14 90 C 50 92, 70 80, 104 76" />
+            <path class="halo" data-step="0" d="M110 84 C 108 130, 92 150, 96 196" />
+            <path data-step="0" d="M110 84 C 108 130, 92 150, 96 196" />
+            <path class="halo" data-step="0" d="M116 82 C 170 120, 300 150, 326 196" />
+            <path data-step="0" d="M116 82 C 170 120, 300 150, 326 196" />
+            <path class="halo" data-step="1" d="M118 70 C 160 50, 200 40, 243 40" />
+            <path data-step="1" d="M118 70 C 160 50, 200 40, 243 40" />
+            <path class="halo" data-step="2" d="M257 42 C 310 46, 350 66, 393 70" />
+            <path data-step="2" class="dotted" d="M257 42 C 310 46, 350 66, 393 70" />
+            <path class="halo" data-step="3" d="M407 68 C 460 66, 510 50, 553 46" />
+            <path data-step="3" d="M407 68 C 460 66, 510 50, 553 46" />
+            <path class="halo" data-step="3" d="M556 54 C 520 120, 420 150, 380 196" />
+            <path data-step="3" d="M556 54 C 520 120, 420 150, 380 196" />
+            <path class="halo" data-step="3" d="M562 54 C 570 110, 560 150, 560 196" />
+            <path data-step="3" d="M562 54 C 570 110, 560 150, 560 196" />
+            <path class="halo" data-step="3" d="M552 58 C 480 130, 230 128, 150 196" />
+            <path data-step="3" d="M552 58 C 480 130, 230 128, 150 196" />
+          </g>
+          {nodes.map((n, i) => (
+            <g class="node" data-step={i} transform={`translate(${n.x} ${n.y})`}>
+              <circle r="7" />
+              <text y="-14" text-anchor="middle">{n.key}</text>
+            </g>
+          ))}
+          <text class="req" x="14" y="112">request</text>
+          {accounts.map((a) => (
+            <g class="t" transform={`translate(${a.x} 204)`}>
+              <text class="t-name" x="100" y="0" text-anchor="middle">{a.name}</text>
+              <path class="t-rule" d="M0 12 H200 M100 12 V170" />
+              <text class="t-side" x="6" y="30">Dr</text>
+              <text class="t-side" x="194" y="30" text-anchor="end">Cr</text>
+              {a.rows.map((r, k) => {
+                const y = 58 + k * 26;
+                const left = r.side === 'Dr';
+                return (
+                  <g class:list={['post', { muted: r.muted }]} data-step={r.step}>
+                    <text x={left ? 6 : 106} y={y}>{r.text}</text>
+                    <text x={left ? 94 : 194} y={y} text-anchor="end" class="amt">{r.amt}</text>
+                  </g>
+                );
+              })}
+              <g class="total" data-step="4">
+                <path d="M106 186 H194 M106 190 H194" />
+                <text x="106" y="210">balance</text>
+                <text x="194" y="210" text-anchor="end" class="amt">{a.balance}</text>
+              </g>
+            </g>
+          ))}
+        </svg>
+        <p class="jr-check small-print" data-step="4"><span class="stamp stamp-paid">balanced ✓</span> Σ Dr 16 = Σ Cr 16, and available never dips below 0.</p>
+      </section>
+      <p class="jr-swipe small-print" aria-hidden="true">The sheet scrolls sideways →</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { whenNear } from '../../scripts/defer';
+
+  // GSAP + ScrollTrigger + SplitText (~48 KB gz) load only after first paint, as the journey nears.
+  whenNear('[data-journey]', () => import('../../scripts/journey').then((m) => m.init()));
+</script>
+
+<style>
+  .journey { padding-top: var(--s-8); }
+  .jr-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-3); margin-bottom: var(--s-7); }
+  /* Sits under the pillar heading (h2), so one step down: 32 → 48 px. */
+  .jr-head h3 { grid-column: 1 / span 9; margin: 0 0 var(--s-3); font-size: clamp(2rem, 1.5rem + 2vw, 3rem); line-height: 1; letter-spacing: -0.01em; font-weight: 400; }
+  .jr-head h3 em { color: var(--accent); }
+  .jr-head p { grid-column: 4 / span 6; margin: 0; color: var(--ink-2); font-size: var(--t-lead); line-height: 1.55; }
+  .jr-head .small-print { font-size: var(--t-micro); }
+  .jr-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: center; min-height: 100vh; padding-block: var(--s-6); }
+  .jr-steps { grid-column: 1 / span 4; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
+  .jr-step h3 { margin: 0 0 var(--s-3); font-size: var(--t-h3); line-height: 1; }
+  .jr-step p { margin: 0; color: var(--ink-2); max-width: 40ch; }
+  .jr-inline { margin-top: var(--s-3) !important; display: none; }
+  .jr-swipe { display: none; }
+  .jr-sheet { grid-column: 6 / span 7; background: var(--paper); box-shadow: var(--shadow-paper); padding: var(--s-5) var(--s-5) var(--s-4); position: relative;
+    background-image: linear-gradient(to right, transparent calc(var(--s-5) + 0px), transparent); }
+  .jr-index { display: flex; gap: var(--s-4); margin: 0 0 var(--s-3); padding-bottom: var(--s-2); border-bottom: 1px solid var(--rule); }
+  .jr-svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ink path { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+  /* Paper halo under each line: where two lines cross, the later one passes over the earlier. */
+  .ink path.halo { stroke: var(--paper); stroke-width: 7; stroke-dasharray: none; }
+  .ink path.dotted { stroke-dasharray: 0.1 7; stroke-width: 2.6; stroke: var(--held); }
+  .node circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+  .node text, .req { font-family: var(--font-serif); font-style: italic; font-size: 19px; fill: var(--ink); }
+  .req { fill: var(--ink-3); font-size: 16px; }
+  .t-name { font-family: var(--font-mono); font-size: 12px; fill: var(--ink-2); }
+  .t-rule { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+  .t-side { font-family: var(--font-serif); font-style: italic; font-size: 15px; fill: var(--ink-3); }
+  .post text, .total text { font-family: var(--font-mono); font-size: 13px; fill: var(--ink); }
+  .post .amt, .total .amt { font-size: 14px; }
+  .post.muted text { fill: var(--ink-3); }
+  .total path { fill: none; stroke: var(--ink); stroke-width: 1; }
+  .total text:first-of-type { font-family: var(--font-serif); font-style: italic; font-size: 15px; fill: var(--ink-2); }
+  .jr-check { margin: var(--s-3) 0 0; display: flex; gap: var(--s-3); align-items: center; }
+
+  /* Pinned: one step at a time, stacked in the same place */
+  .is-live .jr-steps { display: grid; grid-template-areas: "s"; }
+  .is-live .jr-step { grid-area: s; }
+  .is-live .jr-step h3 { font-size: clamp(3rem, 2rem + 3vw, 5rem); font-style: italic; }
+  .is-live .jr-index span { transition: color 300ms ease; }
+  .journey.is-live[data-active="0"] .jr-index [data-step="0"],
+  .journey.is-live[data-active="1"] .jr-index [data-step="1"],
+  .journey.is-live[data-active="2"] .jr-index [data-step="2"],
+  .journey.is-live[data-active="3"] .jr-index [data-step="3"],
+  .journey.is-live[data-active="4"] .jr-index [data-step="4"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--held); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+  @media (max-width: 960px) {
+    .jr-sheet { overflow-x: auto; }
+    .jr-swipe { display: block !important; grid-column: 1 / -1; margin: var(--s-2) 0 0; color: var(--ink-3); font-style: italic; }
+    .jr-sheet .jr-svg { min-width: 620px; }
+    .jr-head h3, .jr-head p { grid-column: 1 / -1; }
+    .jr-grid { min-height: 0; }
+    .jr-steps, .jr-sheet { grid-column: 1 / -1; }
+    .jr-steps { gap: var(--s-5); margin-bottom: var(--s-6); counter-reset: none; }
+    .jr-step { border-top: 1px solid var(--rule-2); padding-top: var(--s-4); }
+    .jr-inline { display: block; }
+    .jr-sheet { padding: var(--s-4) var(--s-3); }
+    .jr-index { display: none; }
+  }
+</style>

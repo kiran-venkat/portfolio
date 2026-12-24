@@ -1,0 +1,23 @@
+---
+/**
+ * AvailabilityBadge: the PAID-style stamp plus the rest of site.availability
+ * ("Available immediately" → [AVAILABLE] immediately). One config value changes it everywhere.
+ */
+import { site } from "../../data/site";
+
+interface Props {
+	text?: string | undefined;
+}
+const { text = site.availability } = Astro.props;
+const [first = "", ...rest] = text.split(" ");
+---
+<p class="avail small-print"><span class="stamp stamp-paid">{first.toLowerCase()}</span> {rest.join(" ")}</p>
+
+<style>
+	.avail {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+</style>
