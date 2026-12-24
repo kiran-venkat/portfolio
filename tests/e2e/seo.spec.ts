@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const ORIGIN = process.env.SITE_URL ?? "https://kiranrv.pages.dev";
@@ -21,7 +22,7 @@ test("/ and /cv: title, description, canonical, OG/Twitter and a ProfilePage Per
 		);
 		await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
 			"content",
-			`${ORIGIN}/og/default.png`,
+			`${ORIGIN}/og/${route === "/" ? "index" : "cv"}.png`,
 		);
 		await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
 			"content",
@@ -152,4 +153,67 @@ test("404: an unknown path gets the not-found page with status 404", async ({ pa
 	expect(res?.status()).toBe(404);
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("isn’t on the statement");
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+// S14: every built page carries its own 1200 × 630 card; only the 404 and the kitchen sink fall
+// back to /og/default.png (the home card). Pages are found on disk, so a new page is covered.
+const DIST = "dist";
+const htmlPages = (dir: string): string[] =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+		const p = join(dir, d.name);
+		return d.isDirectory() ? htmlPages(p) : d.name.endsWith(".html") ? [p] : [];
+	});
+const pngSize = (buf: Buffer) => ({
+	png: buf.toString("latin1", 1, 4),
+	w: buf.readUInt32BE(16),
+	h: buf.readUInt32BE(20),
+});
+
+test("OG: every page has its own 1200 × 630 card, listed in /og/cards.json", async ({
+	request,
+}) => {
+	const manifest = await (await request.get("/og/cards.json")).json();
+	const byRoute = new Map<string, string>(
+		manifest.cards
+			.filter((c: { route: string | null }) => c.route)
+			.map((c: { route: string; image: string }) => [c.route, c.image]),
+	);
+	const used = new Set<string>();
+	const pages = htmlPages(DIST);
+	expect(pages.length).toBeGreaterThan(5);
+	for (const file of pages) {
+		const rel = `/${relative(DIST, file).split(sep).join("/")}`;
+		const route = rel.endsWith("/index.html") ? rel.slice(0, -"index.html".length) : rel;
+		const html = readFileSync(file, "utf8");
+		const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+		const twitter = html.match(/<meta name="twitter:image" content="([^"]+)"/)?.[1];
+		const alt = html.match(/<meta property="og:image:alt" content="([^"]+)"/)?.[1];
+		expect(image, route).toBeTruthy();
+		expect(twitter, route).toBe(image);
+		expect(alt?.length ?? 0, route).toBeGreaterThan(20);
+		const path = new URL(image ?? "").pathname;
+		const fallback = route === "/404.html" || route.startsWith("/kitchen-sink");
+		expect(path, route).toBe(fallback ? "/og/default.png" : byRoute.get(route));
+		if (!fallback) {
+			expect(used.has(path), `${route} shares ${path}`).toBe(false);
+			used.add(path);
+		}
+		const res = await request.get(path);
+		expect(res.status(), path).toBe(200);
+		expect(res.headers()["content-type"], path).toContain("image/png");
+		expect(pngSize(await res.body()), path).toEqual({ png: "PNG", w: 1200, h: 630 });
+	}
+	// Every card in the manifest belongs to a built page (or is the fallback).
+	for (const route of byRoute.keys()) expect(used.has(byRoute.get(route) ?? ""), route).toBe(true);
+});
+
+test("OG: the dropped positioning line appears nowhere in dist", () => {
+	const files = (dir: string): string[] =>
+		readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+			const p = join(dir, d.name);
+			return d.isDirectory() ? files(p) : /\.(html|xml|txt|json)$/.test(d.name) ? [p] : [];
+		});
+	for (const f of files(DIST)) {
+		expect(readFileSync(f, "utf8").toLowerCase(), f).not.toContain("now for ai products");
+	}
 });
