@@ -6,11 +6,148 @@ cardLine: "Subscriptions, prepaid wallets and webhooks for SurveySparrow’s {fa
 order: 2
 kind: employer
 publicSource: linkedin
-stack: ["Node.js", "PostgreSQL", "Stripe", "React"]
+stack: ["Node.js", "TypeScript", "NestJS", "PostgreSQL", "Redis", "BullMQ", "Stripe", "React"]
 heroFacts: ["sp-wallets", "sp-subs", "sp-events"]
 pillar: payments
-status: coming-soon
-facts: ["sp-products"]
+status: published
+diagram: "sparrowpay-billing.d2"
+tldr:
+  - "Backend engineer on SparrowPay, SurveySparrow’s payments and billing platform on Stripe Billing, and for a period its sole developer."
+  - "Usage billing both ways (prepaid credit wallets and postpaid overage), subscription features Stripe doesn’t offer, and Bill Sparrow, an embeddable React billing SDK."
+  - "Built for retries: a debit can’t charge twice, a redelivered Stripe event is counted rather than applied again, and every billing change is tied to a verified person or system."
+facts: ["sp-products", "sp-tenure", "sp-wallets", "sp-subs", "sp-events", "sp-webhooks", "sp-audit", "sp-fx"]
 ---
 
-The full case study arrives in a later slice.
+import CTAGroup from "../../components/content/CTAGroup.astro";
+
+## Problem
+
+<Fact id="sp-products" claim /> I worked on it as a backend engineer for <Fact id="sp-tenure" />, in Node.js, TypeScript, NestJS, PostgreSQL, Redis and BullMQ, on Stripe Billing.
+
+The work was the billing that Stripe leaves to you. The products sold usage, such as messaging and AI features, paid from prepaid credits or billed as overage afterwards. Customers, CSMs and sales brought me requirements a standard subscription doesn’t cover: a start date in the past, one contract’s payment split into dated invoices, a price change that takes effect later. And Stripe can deliver the same event more than once.
+
+## Constraints
+
+- **Retries everywhere.** Stripe retries a webhook that doesn’t get a success response, and products retry their calls, so every handler has to be safe to run twice.
+- **Multiple Stripe accounts** behind one billing API.
+- **Every change has an owner.** A billing change has to be traceable to a verified person or system.
+- **A small team.** For a period I was the sole developer. I worked directly with customers, CSMs and sales on requirements and edge cases, and resolved escalations myself.
+
+## Design
+
+<Diagram
+	src="sparrowpay-billing.d2"
+	title="Generic diagram of the SparrowPay billing platform"
+	caption="A generic view of the platform. Boxes are roles, not service names."
+	steps={[
+		"Products and the admin consoles, where the Bill Sparrow React SDK is embedded, call the billing API.",
+		"The billing API keeps wallets, subscriptions and the audit ledger in PostgreSQL, and works with Stripe across multiple Stripe accounts.",
+		"Stripe sends events to the webhook inbox, which stores each event before acknowledging it.",
+		"Handlers process the stored events. A handler failure stays as a failed row that can be replayed.",
+		"Work for the products goes onto a job queue, which delivers outbound webhooks to the products.",
+	]}
+/>
+
+### Money in and out
+
+Usage is billed both ways. A **prepaid credit wallet** is credited only after Stripe confirms the payment, and products debit it as credits are used. **Postpaid overage** goes onto a metered Stripe subscription per account. The decisions below cover how each stays safe under retries.
+
+### Subscriptions Stripe doesn’t offer out of the box
+
+Across multiple Stripe accounts, I built:
+
+- backdated subscriptions;
+- shorter payment cycles, where one contract’s payment is split into dated invoices;
+- subscription phases for future price and plan changes;
+- extensions;
+- renewals invoiced early.
+
+I also built support for GST, tax IDs, discounts and multi-currency.
+
+### Events and records
+
+Stripe events land in a **durable webhook inbox**, and products hear about billing events through **outbound webhooks** delivered from a job queue. An **append-only audit ledger** records every billing change, and a weekly reconciliation compares Stripe with the database.
+
+### The front end: Bill Sparrow
+
+Billing also needs a screen. I built **Bill Sparrow**, an embeddable React billing SDK for plan selection, pricing, coupons, payment method and invoice preview, embedded in the admin consoles. So my work ran from the webhook inbox all the way to the UI.
+
+## Key decisions and trade-offs
+
+<DecisionTable
+	caption="Decisions, set as line items"
+	rows={[
+		{
+			decision: "Credit a wallet only after Stripe confirms the payment",
+			over: "crediting when the top-up is requested",
+			why: "A job credits the wallet from the confirmed payment and skips an invoice it has already credited, so running it again can’t credit twice.",
+			cost: "Credit lands after confirmation, not on the click",
+		},
+		{
+			decision: "Make every debit carry the product’s own transaction ID",
+			over: "trusting callers not to retry",
+			why: "A retry with the same ID can’t charge twice. A debit that would break the minimum balance is refused, and a failed action is reverted with a re-credit.",
+			cost: "Every product has to send a stable ID",
+		},
+		{
+			decision: "Bill overage on a metered Stripe subscription per account",
+			why: "Usage beyond the plan is reported through a per-account queue, so Stripe invoices it like any other subscription.",
+			cost: "One more subscription per account to keep in step",
+		},
+		{
+			decision: "Store each Stripe event before acknowledging it",
+			over: "handling the event inside the webhook request",
+			why: "If the store fails, the endpoint answers an error and Stripe retries. Nothing is acknowledged that wasn’t saved.",
+			cost: "A durable write before every acknowledgement",
+		},
+		{
+			decision: "Deduplicate on (account, event id) and keep failures as rows",
+			why: "A redelivery is counted, not applied twice. A handler failure stays as a failed row that can be replayed.",
+			cost: "Failed rows still need a replay",
+		},
+		{
+			decision: "Make the audit ledger append-only, with a verified actor",
+			why: "Every billing change is tied to a verified person or system. Updates and deletes are rejected.",
+			cost: "A correction is a new entry, never an edit",
+		},
+		{
+			decision: "Harden outbound webhook delivery",
+			why: "Database calls got timeouts, stuck jobs time out and are reclaimed, and producers retry with exponential backoff.",
+			cost: "Timeouts to tune, and retries to watch",
+		},
+		{
+			decision: "Reconcile Stripe against the database every week",
+			why: "Webhooks and retries keep the two in step. The weekly reconciliation is the check that doesn’t depend on either.",
+			cost: "Drift is found within a week, not instantly",
+		},
+	]}
+/>
+
+One fix is worth its own line. An exchange-rate cache key was never formatted, so every lookup missed the cache. Once the key was fixed, paid calls dropped.
+
+## Results
+
+These are the only SparrowPay figures I publish; each links to its public source in the small print.
+
+- <Fact id="sp-subs" claim />
+- <Fact id="sp-wallets" claim />
+- <Fact id="sp-events" claim />
+- <Fact id="sp-webhooks" claim />
+- <Fact id="sp-audit" claim />
+- <Fact id="sp-fx" claim />
+
+I also contributed to an internal LLM agent for billing ops (LangChain/LangGraph), and I introduced a spec → plan → tested-slice workflow with Claude Code for the team.
+
+## What I’d do differently
+
+These are lessons I took with me.
+
+- **A transactional outbox for side effects.** I’d write the event in the same transaction as the change, then relay it. The change and its event then commit together or not at all.
+- **Business timers in a table.** I’d keep timers in a table swept by a scheduler, with the queue only as an accelerator. A row can be queried and repaired; a delayed job is harder to see.
+- **Tenant scope inside the database.** I’d enforce it with row-level security as well as in application code, so isolation is a property of the data layer, not something every query has to remember.
+
+## Links
+
+This is an employer system, so there is no code and there are no screenshots here: the design is in my own words, and the public source is my [LinkedIn profile](https://www.linkedin.com/in/kiran-venkatachalam/). The hard part, rebuilt as a ledger you can test, is the [LLM gateway billing engine](/work/llm-gateway-billing/).
+
+<CTAGroup />
