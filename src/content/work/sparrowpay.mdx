@@ -24,7 +24,7 @@ import CTAGroup from "../../components/content/CTAGroup.astro";
 
 <Fact id="sp-products" claim /> I worked on it as a backend engineer for <Fact id="sp-tenure" />, in Node.js, TypeScript, NestJS, PostgreSQL, Redis and BullMQ, on Stripe Billing.
 
-The work was the billing that Stripe leaves to you. Products sell usage, such as messaging and AI features, paid from prepaid credits or billed as overage afterwards. Customers, CSMs and sales brought me requirements a standard subscription doesn’t cover: a start date in the past, one contract’s payment split into dated invoices, a price change that takes effect later. And Stripe can deliver the same event more than once.
+The work was the billing that Stripe leaves to you. The products sold usage, such as messaging and AI features, paid from prepaid credits or billed as overage afterwards. Customers, CSMs and sales brought me requirements a standard subscription doesn’t cover: a start date in the past, one contract’s payment split into dated invoices, a price change that takes effect later. And Stripe can deliver the same event more than once.
 
 ## Constraints
 
@@ -98,12 +98,12 @@ Billing also needs a screen. I built **Bill Sparrow**, an embeddable React billi
 			decision: "Store each Stripe event before acknowledging it",
 			over: "handling the event inside the webhook request",
 			why: "If the store fails, the endpoint answers an error and Stripe retries. Nothing is acknowledged that wasn’t saved.",
-			cost: "A database write before every acknowledgement",
+			cost: "A durable write before every acknowledgement",
 		},
 		{
 			decision: "Deduplicate on (account, event id) and keep failures as rows",
 			why: "A redelivery is counted, not applied twice. A handler failure stays as a failed row that can be replayed.",
-			cost: "Failed rows wait for someone to replay them",
+			cost: "Failed rows still need a replay",
 		},
 		{
 			decision: "Make the audit ledger append-only, with a verified actor",
