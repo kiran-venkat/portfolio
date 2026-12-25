@@ -65,7 +65,7 @@ describe("lighthouse config", () => {
 				.map((e) => e.assertions[id]?.[1]?.maxNumericValue)
 				.filter((v) => v !== undefined);
 		expect(budget("/", "largest-contentful-paint")).toEqual([1500]);
-		expect(budget("/", "resource-summary:script:size")).toEqual([150 * 1024]);
+		expect(budget("/", "resource-summary:script:size")).toEqual([10 * 1024]);
 		expect(budget("/demo/overspend/", "largest-contentful-paint")).toEqual([2000]);
 		expect(budget("/demo/overspend/", "resource-summary:script:size")).toEqual([120 * 1024]);
 		expect(budget("/cv/", "resource-summary:script:size")).toEqual([50 * 1024]);
