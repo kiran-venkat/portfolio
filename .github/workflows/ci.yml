@@ -154,8 +154,8 @@ jobs:
             echo "waiting for $TARGET to serve this build ($i)"; sleep 5
           done
           if [ -z "$served" ]; then echo "::error::$TARGET never served this build"; exit 1; fi
-          CHROME_PATH="$(node -e "import('playwright').then((m) => console.log(m.chromium.executablePath()))")"
-          export CHROME_PATH
+          # The runner's own Google Chrome (chrome-launcher finds it): Ubuntu's AppArmor profile lets
+          # it use its sandbox, which Playwright's Chrome for Testing build can't there.
           node scripts/lighthouse.ts "$TARGET"
 
       - name: Upload Lighthouse reports
