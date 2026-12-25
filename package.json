@@ -48,6 +48,7 @@
 		"@fontsource-variable/geist": "5.3.1",
 		"@fontsource/commit-mono": "5.3.1",
 		"@fontsource/instrument-serif": "5.3.1",
+		"@lhci/cli": "0.18.0",
 		"@playwright/test": "^1.66.1",
 		"@types/react": "19.3.4",
 		"@types/react-dom": "19.3.0",

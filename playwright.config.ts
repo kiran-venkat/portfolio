@@ -12,6 +12,13 @@ export default defineConfig({
 		baseURL: `http://localhost:${port}`,
 		trace: "retain-on-failure",
 	},
+	// Visual snapshots (tests/e2e/visual.spec.ts): Linux baselines, one file per page/width/theme.
+	// CI never writes a baseline: a missing or different snapshot fails the run.
+	updateSnapshots: process.env.CI ? "none" : "missing",
+	snapshotPathTemplate: "{testDir}/__screenshots__/{arg}-{platform}{ext}",
+	expect: {
+		toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled", caret: "hide" },
+	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
 		// Serves the built dist/, so run `npm run build` first (CI does). `--ignore-lock` keeps

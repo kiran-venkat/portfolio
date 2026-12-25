@@ -1,13 +1,16 @@
 # Cloudflare Pages response headers (plan §3, §13).
+# The site-wide Content-Security-Policy below is the one source for every policy. After the build,
 # scripts/finalize-headers.ts replaces __INLINE_SCRIPT_HASHES__ in dist/_headers with the sha256
-# of every inline script in the build (the theme script and Astro's small module scripts), and
-# fails the build if the placeholder is left. The only third party is GoatCounter: its pinned
-# script from gc.zgo.at and the count beacon to kiranrv.goatcounter.com. font-src allows data:
-# because the build-time D2 diagrams embed their fonts in the inline SVG. 'wasm-unsafe-eval' lets the
-# demo's Postgres panel compile PGlite's WebAssembly (it allows wasm compilation only, not JS eval).
+# of every inline script (the theme script and Astro's small module scripts), and writes
+# __CSP_WASM__ as the same policy plus 'wasm-unsafe-eval' in script-src; it fails the build if a
+# placeholder is left. The only third party is GoatCounter: its pinned script from gc.zgo.at and
+# the count beacon to kiranrv.goatcounter.com (add any new third-party origin here). font-src
+# allows data: because the build-time D2 diagrams embed their fonts in the inline SVG.
+# style-src 'unsafe-inline' is accepted for v1 (plan §19, S8): Astro's scoped styles, the D2 SVGs
+# and the MDX tables use inline styles, and style injection can't run code.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' __INLINE_SCRIPT_HASHES__ https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://kiranrv.goatcounter.com; connect-src 'self' https://kiranrv.goatcounter.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' __INLINE_SCRIPT_HASHES__ https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://kiranrv.goatcounter.com; connect-src 'self' https://kiranrv.goatcounter.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
@@ -17,6 +20,17 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# WebAssembly only where PGlite runs: the demo page and its worker script (a worker is bound by
+# the policy its own script response carries). 'wasm-unsafe-eval' allows wasm compilation only,
+# not JS eval. Cloudflare joins duplicate headers with commas (the browser would enforce both
+# policies, so the site-wide one would still block wasm), hence the detach (!) before each.
+/demo/*
+  ! Content-Security-Policy
+  Content-Security-Policy: __CSP_WASM__
+/_astro/pglite.worker-*
+  ! Content-Security-Policy
+  Content-Security-Policy: __CSP_WASM__
 
 # v2 per-company pages (plan §10): never indexed. Inert until /for/ pages exist.
 /for/*

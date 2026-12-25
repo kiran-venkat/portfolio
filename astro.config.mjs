@@ -81,6 +81,29 @@ function pgliteDataGz() {
 	};
 }
 
+/**
+ * Keeps PGlite's raw filesystem bundle (pglite.data, 6.3 MB) out of dist. PGlite only fetches it
+ * when no `fsBundle` is passed, and the demo's worker always passes the gzip copy above, but Vite
+ * still emits any `new URL("./pglite.data", import.meta.url)` it sees as an asset. This swaps that
+ * one expression for a throw, so the dead path can't silently fetch a missing file either.
+ * @returns {import('vite').Plugin}
+ */
+function pgliteNoRawData() {
+	const ref = 'new URL("./pglite.data",import.meta.url)';
+	return {
+		name: "pglite-no-raw-data",
+		enforce: "pre",
+		transform(code, id) {
+			if (!id.includes("@electric-sql/pglite") || !code.includes(ref)) return null;
+			const msg = "pglite.data is not shipped: pass fsBundle (virtual:pglite-data)";
+			return {
+				code: code.replaceAll(ref, `(()=>{throw new Error(${JSON.stringify(msg)})})()`),
+				map: null,
+			};
+		},
+	};
+}
+
 // https://astro.build/config
 export default defineConfig({
 	site,
@@ -114,7 +137,7 @@ export default defineConfig({
 	vite: {
 		plugins: [tailwindcss(), pgliteDataGz()],
 		// The PGlite worker (demo panel) is an ES module worker.
-		worker: { format: "es" },
+		worker: { format: "es", plugins: () => [pgliteNoRawData()] },
 		optimizeDeps: { exclude: ["@electric-sql/pglite"] },
 	},
 });

@@ -1,0 +1,64 @@
+name: Links
+
+# lychee over the built site (plan §13, §18): pinned GitHub SHAs, Loom, LinkedIn and every internal
+# link. On PRs, and weekly, because external pages can disappear without a commit here.
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: links-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  D2_VERSION: v0.12.0
+  # sha256 of d2-v0.12.0-linux-amd64.tar.gz, from the GitHub release asset digest.
+  D2_SHA256: 8daa31858e841345798c8b1ab54ef815f07b3f4318f39e764784d23178124001
+
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The release tarball, checked against its pinned sha256 (not a piped install script).
+      - name: Install d2
+        run: |
+          curl -fsSL --retry 3 -o d2.tgz "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+          echo "${D2_SHA256}  d2.tgz" | sha256sum -c -
+          mkdir d2-release && tar xzf d2.tgz -C d2-release
+          sudo install "$(find d2-release -path '*/bin/d2' -type f | head -n 1)" /usr/local/bin/d2
+          rm -rf d2.tgz d2-release
+          d2 --version
+
+      # The build renders /cv to the CV PDF, which the pages link to.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run build
+
+      # Settings (accepted codes, retries, the excluded self host) live in lychee.toml.
+      - name: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --config lychee.toml --no-progress --verbose
+            --root-dir ${{ github.workspace }}/dist
+            'dist/**/*.html'
+          token: ${{ github.token }}
+          fail: true

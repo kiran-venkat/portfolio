@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, hermeticContext, test } from "./fixtures";
 
 const PGLITE = /pglite|\.wasm|\.data|postgres\.|worker/i;
 
@@ -7,16 +7,16 @@ test("Postgres panel: nothing loads before the click, then real Postgres rejects
 	page,
 }) => {
 	test.setTimeout(30_000);
-	await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
+	// The shared fixture aborts analytics and fails the test on any console error.
 	const requests: string[] = [];
 	const workers: string[] = [];
-	const errors: string[] = [];
+	const workerErrors: string[] = [];
 	page.on("request", (r) => requests.push(new URL(r.url()).pathname));
-	page.on("worker", (w) => workers.push(w.url()));
-	page.on("pageerror", (e) => errors.push(e.message));
-	page.on("console", (m) => {
-		// Main builds load GoatCounter; the aborted script reports a load error at its own URL. Nothing else is skipped.
-		if (m.type() === "error" && !/gc\.zgo\.at/.test(m.location().url)) errors.push(m.text());
+	page.on("worker", (w) => {
+		workers.push(w.url());
+		w.on("console", (m) => {
+			if (m.type() === "error") workerErrors.push(m.text());
+		});
 	});
 
 	await page.goto("/demo/overspend/");
@@ -81,11 +81,11 @@ test("Postgres panel: nothing loads before the click, then real Postgres rejects
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
 		.analyze();
 	expect(axe.violations.map((v) => v.id)).toEqual([]);
-	expect(errors).toEqual([]);
+	expect(workerErrors).toEqual([]);
 });
 
 test("Show SQL works before Postgres is started (and with JS off)", async ({ browser }) => {
-	const ctx = await browser.newContext({ javaScriptEnabled: false });
+	const ctx = await hermeticContext(await browser.newContext({ javaScriptEnabled: false }));
 	const page = await ctx.newPage();
 	await page.goto("/demo/overspend/");
 	await page.locator(".pg-show summary").click();

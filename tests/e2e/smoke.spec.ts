@@ -1,34 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { site } from "../../src/data/site";
+import { expect, test } from "./fixtures";
+import { builtRoutes } from "./routes";
 
-const routes = [
-	"/",
-	"/kitchen-sink/",
-	"/cv/",
-	"/demo/overspend/",
-	"/work/llm-gateway-billing/",
-	"/work/sparrowpay/",
-	"/work/voice-agent-evals-rag/",
-	"/notes/",
-	"/notes/reserve-in-postgres-not-redis/",
-	"/notes/store-before-ack/",
-	"/notes/auditing-the-eval-grader/",
-	"/notes/when-hybrid-search-lost/",
-	"/404.html",
-];
+// Every built page, found on disk, so a new route is covered without editing this list.
+const routes = builtRoutes();
 
 for (const theme of ["light", "dark"] as const) {
 	for (const route of routes) {
-		test(`${route} (${theme}): 200, no console errors, 0 axe violations`, async ({ page }) => {
-			// Analytics is third-party; keep the smoke run hermetic.
-			await page.route(/goatcounter\.com|gc\.zgo\.at/, (r) => r.abort());
-			const consoleErrors: string[] = [];
-			page.on("console", (msg) => {
-				// The aborted analytics script reports a load error at its own URL; nothing else is skipped.
-				if (msg.type() === "error" && !/gc\.zgo\.at/.test(msg.location().url))
-					consoleErrors.push(msg.text());
-			});
-			page.on("pageerror", (err) => consoleErrors.push(err.message));
+		test(`${route} (${theme}): 200, no console errors, 0 axe violations`, async ({
+			page,
+			consoleErrors,
+		}) => {
+			// The shared fixture aborts analytics and fails the test on any console error.
 			await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
 
 			const response = await page.goto(route);
@@ -47,7 +31,13 @@ for (const theme of ["light", "dark"] as const) {
 	}
 }
 
+test("the route list covers every page", () => {
+	expect(routes).toEqual(expect.arrayContaining(["/", "/demo/overspend/", "/cv/", "/404.html"]));
+	expect(routes.length).toBeGreaterThanOrEqual(13);
+});
+
 test("every page is noindex until launch", async ({ page }) => {
+	test.skip(site.launched, "site.launched is true: listed pages are indexable now");
 	for (const route of routes) {
 		await page.goto(route);
 		await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

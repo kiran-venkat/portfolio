@@ -1,7 +1,8 @@
 ---
 /**
  * ProseLayout: long-form reading at about 66ch on a paper sheet, with a right margin for
- * sidenotes at ≥ 1100 px and the small print (declared facts) at the end.
+ * sidenotes at ≥ 1100 px and the small print (declared facts) at the end. The `head` slot
+ * passes through to BaseLayout's <head> (e.g. a note's RSS <link rel="alternate">).
  */
 
 import type { JsonLd } from "../../lib/jsonld";
@@ -24,6 +25,7 @@ const { title, pageTitle, description, dek, facts = [], robots, active, ogType, 
 	Astro.props;
 ---
 <BaseLayout title={pageTitle ?? `${title} · Kiran RV`} description={description} robots={robots} active={active} ogType={ogType} jsonLd={jsonLd}>
+	<slot name="head" slot="head" />
 	<div class="pl-desk">
 		<article class="pl-sheet" data-print-flat>
 			<header class="pl-head">

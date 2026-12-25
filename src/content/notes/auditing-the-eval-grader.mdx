@@ -25,6 +25,7 @@ The first full run reported a good-looking pass rate. Before trusting it, I want
 Every run saves its transcript and its tool calls, so a grader change doesn't need new conversations. I re-grade the saved runs with no LLM call and no database. <Fact id="va-cost" claim /> That made the audit cheap enough to do one rule at a time, recording the score after each step.
 
 <PlotChart
+	minWidth={430}
 	title="Voice agent pass rate after each grader adjustment, in percent"
 	caption="One rule at a time, re-graded on the same saved transcripts. Each bar runs from the previous pass rate to the new one: the first steps go up, the last one goes down past the start. The axis doesn't start at zero."
 	options={waterfall.options}

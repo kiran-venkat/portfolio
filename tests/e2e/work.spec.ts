@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const work = ["/work/llm-gateway-billing/", "/work/sparrowpay/", "/work/voice-agent-evals-rag/"];
 

@@ -6,6 +6,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update-snapshots:
+        description: "Re-render the visual snapshot baselines on Linux and upload them (nothing deploys)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,10 +32,13 @@ env:
   # preview builds leave it out, so previews never count. Job-wide, so the e2e tests see it too.
   ANALYTICS: ${{ github.ref == 'refs/heads/main' && 'goatcounter' || '' }}
   D2_VERSION: v0.12.0
+  # sha256 of d2-v0.12.0-linux-amd64.tar.gz, from the GitHub release asset digest.
+  D2_SHA256: 8daa31858e841345798c8b1ab54ef815f07b3f4318f39e764784d23178124001
   WRANGLER_VERSION: 4.177.0
 
 jobs:
   build-test-deploy:
+    if: ${{ !inputs.update-snapshots }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -47,9 +55,14 @@ jobs:
 
       - run: npm ci
 
+      # The release tarball, checked against its pinned sha256 (not a piped install script).
       - name: Install d2
         run: |
-          curl -fsSL https://d2lang.com/install.sh | sh -s -- --version "$D2_VERSION"
+          curl -fsSL --retry 3 -o d2.tgz "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+          echo "${D2_SHA256}  d2.tgz" | sha256sum -c -
+          mkdir d2-release && tar xzf d2.tgz -C d2-release
+          sudo install "$(find d2-release -path '*/bin/d2' -type f | head -n 1)" /usr/local/bin/d2
+          rm -rf d2.tgz d2-release
           d2 --version
 
       # Before the check: the build renders /cv to the CV PDF with Playwright's Chromium.
@@ -63,7 +76,10 @@ jobs:
           # Fail closed: a missing secret must not let private terms through.
           REQUIRE_DENYLIST: "1"
 
-      - name: Playwright smoke (200, no console errors, axe)
+      # Smoke on every route (200, no console errors, axe in both themes), the keyboard run, the
+      # demo counts, the Postgres panel, SEO, and the visual snapshots (Linux baselines in
+      # tests/e2e/__screenshots__; refresh them with the update-snapshots run, see README).
+      - name: Playwright (smoke, axe, keyboard, demo, visual snapshots)
         run: npm run test:e2e
 
       - name: Upload Playwright report
@@ -118,3 +134,79 @@ jobs:
           - Branch preview (tracks this PR): ${ALIAS:-n/a}
           - This commit: $URL"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body" --edit-last --create-if-none
+
+      # Lighthouse CI on the deployed build (real CDN, HTTP/2, the _headers CSP): six URLs, three
+      # runs each, thresholds and budgets in lighthouserc.json (plan §13). A PR tests its own
+      # deployment; main tests the production origin once it serves this build. Last, so a failing
+      # budget never hides the preview link. Main builds load GoatCounter here; its script flags
+      # these headless visits as bots (b=153), so they stay out of the dashboard.
+      - name: Lighthouse CI
+        id: lighthouse
+        if: steps.deploy.outcome == 'success'
+        env:
+          TARGET: ${{ github.event_name == 'pull_request' && steps.deploy.outputs.deployment-url || env.SITE_URL }}
+        run: |
+          # Never grade an older build: wait until the origin serves this build's home page, byte
+          # for byte (the production alias can lag the deploy), and fail if it never does.
+          served=""
+          for i in $(seq 1 36); do
+            if curl -fsS "$TARGET/" | cmp -s - dist/index.html; then served=1; break; fi
+            echo "waiting for $TARGET to serve this build ($i)"; sleep 5
+          done
+          if [ -z "$served" ]; then echo "::error::$TARGET never served this build"; exit 1; fi
+          # The runner's own Google Chrome (chrome-launcher finds it): Ubuntu's AppArmor profile lets
+          # it use its sandbox, which Playwright's Chrome for Testing build can't there.
+          node scripts/lighthouse.ts "$TARGET"
+
+      - name: Upload Lighthouse reports
+        if: always() && steps.lighthouse.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 14
+
+  # Manual only (Actions → CI → Run workflow → update-snapshots, on the branch): renders the visual
+  # baselines on the same Linux runner image the gate uses, and uploads them as the
+  # "visual-snapshots" artifact. Commit them from the branch (README, "Visual snapshots").
+  update-snapshots:
+    if: ${{ inputs.update-snapshots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The release tarball, checked against its pinned sha256 (not a piped install script).
+      - name: Install d2
+        run: |
+          curl -fsSL --retry 3 -o d2.tgz "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+          echo "${D2_SHA256}  d2.tgz" | sha256sum -c -
+          mkdir d2-release && tar xzf d2.tgz -C d2-release
+          sudo install "$(find d2-release -path '*/bin/d2' -type f | head -n 1)" /usr/local/bin/d2
+          rm -rf d2.tgz d2-release
+          d2 --version
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - run: npm run build
+
+      - name: Render the baselines
+        run: npx playwright test tests/e2e/visual.spec.ts --update-snapshots=all
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-snapshots
+          path: tests/e2e/__screenshots__/
+          if-no-files-found: error
+          retention-days: 7

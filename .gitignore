@@ -32,3 +32,8 @@ test-results/
 
 # astro-d2 output (regenerated at build)
 public/d2/
+.lighthouseci/
+
+# visual baselines are Linux renders; local ones (VISUAL_ANY_OS=1) stay out of git
+tests/e2e/__screenshots__/*-darwin.png
+tests/e2e/__screenshots__/*-win32.png
