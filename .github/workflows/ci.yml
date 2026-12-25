@@ -32,6 +32,8 @@ env:
   # preview builds leave it out, so previews never count. Job-wide, so the e2e tests see it too.
   ANALYTICS: ${{ github.ref == 'refs/heads/main' && 'goatcounter' || '' }}
   D2_VERSION: v0.12.0
+  # sha256 of d2-v0.12.0-linux-amd64.tar.gz, from the GitHub release asset digest.
+  D2_SHA256: 8daa31858e841345798c8b1ab54ef815f07b3f4318f39e764784d23178124001
   WRANGLER_VERSION: 4.177.0
 
 jobs:
@@ -53,9 +55,14 @@ jobs:
 
       - run: npm ci
 
+      # The release tarball, checked against its pinned sha256 (not a piped install script).
       - name: Install d2
         run: |
-          curl -fsSL https://d2lang.com/install.sh | sh -s -- --version "$D2_VERSION"
+          curl -fsSL --retry 3 -o d2.tgz "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+          echo "${D2_SHA256}  d2.tgz" | sha256sum -c -
+          mkdir d2-release && tar xzf d2.tgz -C d2-release
+          sudo install "$(find d2-release -path '*/bin/d2' -type f | head -n 1)" /usr/local/bin/d2
+          rm -rf d2.tgz d2-release
           d2 --version
 
       # Before the check: the build renders /cv to the CV PDF with Playwright's Chromium.
@@ -179,9 +186,14 @@ jobs:
 
       - run: npm ci
 
+      # The release tarball, checked against its pinned sha256 (not a piped install script).
       - name: Install d2
         run: |
-          curl -fsSL https://d2lang.com/install.sh | sh -s -- --version "$D2_VERSION"
+          curl -fsSL --retry 3 -o d2.tgz "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+          echo "${D2_SHA256}  d2.tgz" | sha256sum -c -
+          mkdir d2-release && tar xzf d2.tgz -C d2-release
+          sudo install "$(find d2-release -path '*/bin/d2' -type f | head -n 1)" /usr/local/bin/d2
+          rm -rf d2.tgz d2-release
           d2 --version
 
       - name: Install Playwright browser
