@@ -43,7 +43,8 @@
 @font-face {
 	font-family: "Instrument Serif Fallback";
 	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
-	src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Times"), local("Liberation Serif"),
+	src:
+		local("Times New Roman"), local("TimesNewRomanPSMT"), local("Times"), local("Liberation Serif"),
 		local("LiberationSerif"), local("Tinos");
 	size-adjust: 82.5%;
 	ascent-override: 120%;
@@ -54,7 +55,8 @@
 	font-family: "Instrument Serif Fallback";
 	font-style: italic;
 	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
-	src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Times Italic"),
+	src:
+		local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Times Italic"),
 		local("Liberation Serif Italic"), local("LiberationSerif-Italic"), local("Tinos Italic");
 	size-adjust: 86.2%;
 	ascent-override: 114.85%;
@@ -64,7 +66,8 @@
 @font-face {
 	font-family: "Geist Fallback";
 	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
-	src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"),
+	src:
+		local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans"),
 		local("LiberationSans"), local("Arimo");
 	size-adjust: 101%;
 	ascent-override: 99.51%;
@@ -74,8 +77,9 @@
 @font-face {
 	font-family: "Commit Mono Fallback";
 	unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2026;
-	src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("LiberationMono"),
-		local("Cousine");
+	src:
+		local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"),
+		local("LiberationMono"), local("Cousine");
 	size-adjust: 99.98%;
 	ascent-override: 90.01%;
 	descent-override: 20%;
