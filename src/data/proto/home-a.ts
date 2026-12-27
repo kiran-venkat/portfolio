@@ -43,7 +43,7 @@ export const copy: HomeCopy = {
 	experience: {
 		heading: "Experience",
 		intro:
-			"Three years keeping billing correct for a real business, where retries, crashes and two requests at once are everyday events.",
+			"{fact:sp-tenure} keeping billing correct for a real business, where retries, crashes and two requests at once are everyday events.",
 		role: {
 			title: "Software Engineer, Payments & Billing Platform",
 			company: "SurveySparrow",
