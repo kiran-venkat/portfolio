@@ -23,8 +23,8 @@ export const site = {
 	goatcounterCode: "kiranrv",
 	/** v2 per-company pages live under these prefixes: unlisted, noindex, out of the sitemap. */
 	unlistedPrefixes: ["/for/"],
-	/** Internal pages that are never indexed or listed (design QA). */
-	internalPaths: ["/kitchen-sink"],
+	/** Internal pages that are never indexed or listed (design QA, the R1 home prototypes). */
+	internalPaths: ["/kitchen-sink", "/proto"],
 	/**
 	 * Until the S8 release, every page is noindex. S8 flips this to true; nothing else changes.
 	 */

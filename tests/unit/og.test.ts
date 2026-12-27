@@ -37,15 +37,20 @@ describe("OG routes", () => {
 		expect(pageFileToRoute("404.astro", internal)).toBeNull();
 		expect(pageFileToRoute("_draft.astro", internal)).toBeNull();
 		expect(pageFileToRoute("kitchen-sink.astro", internal)).toBeNull();
+		// An internal path covers its subpages (the R1 prototypes under /proto).
+		expect(pageFileToRoute("proto/a.astro", ["/proto"])).toBeNull();
+		expect(pageFileToRoute("prototype.astro", ["/proto"])).toBe("/prototype/");
 	});
 
 	it("reads the real src/pages", () => {
 		const routes = staticPageRoutes();
 		expect(routes).toContain("/");
 		expect(routes).toContain("/cv/");
-		expect(routes.some((r) => r.includes("kitchen") || r.includes("404") || r.includes("["))).toBe(
-			false,
-		);
+		expect(
+			routes.some(
+				(r) => r.includes("kitchen") || r.includes("proto") || r.includes("404") || r.includes("["),
+			),
+		).toBe(false);
 	});
 
 	it("sizes titles and figures to their boxes", () => {

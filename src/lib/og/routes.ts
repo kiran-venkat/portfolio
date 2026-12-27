@@ -44,7 +44,8 @@ export function pageFileToRoute(
 	if (stem.split("/").some((part) => part.startsWith("_"))) return null;
 	if (/^(404|500)$/.test(stem)) return null;
 	const route = normalizeRoute(stem === "index" ? "/" : `/${stem.replace(/\/index$/, "")}`);
-	if (internalPaths.some((p) => route === normalizeRoute(p))) return null;
+	// An internal path covers its subpages too (/proto → /proto/a/), as isUnlisted does.
+	if (internalPaths.some((p) => route.startsWith(normalizeRoute(p)))) return null;
 	return route;
 }
 

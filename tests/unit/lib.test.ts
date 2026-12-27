@@ -22,6 +22,7 @@ describe("isUnlisted", () => {
 		expect(isUnlisted("/for/example-co/", site)).toBe(true);
 		expect(isUnlisted("/kitchen-sink", site)).toBe(true);
 		expect(isUnlisted("/kitchen-sink/", site)).toBe(true);
+		expect(isUnlisted("/proto/a/", site)).toBe(true);
 		expect(isUnlisted("/work/sparrowpay/", site)).toBe(false);
 		expect(isUnlisted("/", site)).toBe(false);
 	});

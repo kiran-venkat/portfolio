@@ -1,0 +1,820 @@
+---
+/**
+ * R1 prototype A, "Statement paper, plain words" (rework plan §4, §9). The locked D2 look stays
+ * strong (paper and carbon, rules, tabular figures, stamps; the At a glance card is a paper slip)
+ * while every visible word is plain (§3). Copy: src/data/proto/home-a.ts. Not the live home page:
+ * noindex,nofollow, outside the sitemap, OG cards and nav. Zero island JS.
+ */
+import NoteList from "../../components/content/NoteList.astro";
+import BaseLayout from "../../components/layout/BaseLayout.astro";
+import Rich from "../../components/proto/Rich.astro";
+import DemoTeaser from "../../components/signature/DemoTeaser.astro";
+import { NOTE_ORDER } from "../../data/notes";
+import { copy as c } from "../../data/proto/home-a";
+import { site } from "../../data/site";
+
+const [kicker, rest] = site.headline.split(": ") as [string, string];
+const accent = "that stay correct at scale.";
+const lead = rest.replace(` ${accent}`, "");
+const role = c.experience.role;
+---
+<BaseLayout title={c.meta.title} description={c.meta.description} robots="noindex,nofollow">
+	<div class="pa">
+		<p class="wrap proto-tag small-print">
+			<span class="stamp stamp-held">{c.proto.label}</span>
+			<span>{c.proto.note}</span>
+		</p>
+
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="wrap hero-grid">
+				<div class="hero-copy">
+					<p class="eyebrow small-print">{c.hero.eyebrow}</p>
+					<h1 id="hero-title" class="serif display">
+						<span class="display-kicker">{kicker}: </span>{lead} <em>{accent}</em>
+					</h1>
+					<p class="story"><Rich text={c.hero.story} /></p>
+					<div class="ctas">
+						<a class="btn-primary" href={site.cvPdf} download data-goatcounter-click="cta-cv-pdf">
+							{c.hero.ctas.cv} <span class="arrow" aria-hidden="true">↓</span>
+						</a>
+						<a class="btn-line" href={`mailto:${site.email}`} data-goatcounter-click="cta-email">
+							{c.hero.ctas.email}
+						</a>
+						<a class="text-link" href={site.linkedin} data-goatcounter-click="cta-linkedin">
+							{c.hero.ctas.linkedin}
+						</a>
+						<a class="text-link" href={site.github} data-goatcounter-click="cta-github">
+							{c.hero.ctas.github}
+						</a>
+					</div>
+					<p class="sources small-print">{c.hero.sources}</p>
+				</div>
+
+				<aside class="slip-wrap" aria-labelledby="glance-title">
+					<div class="slip">
+						<div class="slip-head">
+							<h2 id="glance-title" class="serif">{c.glance.title}</h2>
+							<span class="small-print">{site.name}</span>
+						</div>
+						<dl>
+							{
+								c.glance.rows.map((r) => {
+									const [first = "", ...more] = r.v.split(" ");
+									return (
+										<div class="slip-row">
+											<dt class="small-print">{r.k}</dt>
+											<dd>
+												{r.stamp ? (
+													<>
+														<span class="stamp stamp-paid">{first.toLowerCase()}</span>{" "}
+														<Rich text={more.join(" ")} />
+													</>
+												) : (
+													<Rich text={r.v} />
+												)}
+											</dd>
+										</div>
+									);
+								})
+							}
+						</dl>
+					</div>
+				</aside>
+			</div>
+		</section>
+
+		<section id="experience" class="wrap sec" aria-labelledby="xp-title">
+			<header class="sec-head">
+				<h2 id="xp-title" class="serif">{c.experience.heading}</h2>
+				<p><Rich text={c.experience.intro} /></p>
+			</header>
+
+			<article class="role" aria-labelledby="role-title">
+				<h3 id="role-title" class="role-title serif">{role.title}</h3>
+				<div class="role-meta">
+					<p class="role-co serif">{role.company}</p>
+					<p class="role-tenure mono"><Rich text={role.tenure} /></p>
+					<p class="small-print">{role.product}</p>
+				</div>
+				<div class="role-main">
+					<p class="role-sum"><Rich text={role.summary} /></p>
+					<ul class="ledger">
+						{
+							role.bullets.map((b) => (
+								<li>
+									<span class="ledger-k">{b.lead}</span>
+									<span class="ledger-v">
+										<Rich text={b.text} />
+									</span>
+								</li>
+							))
+						}
+					</ul>
+					<a class="go" href={role.link.href} data-goatcounter-click={role.link.event}
+						>{role.link.label} <span aria-hidden="true">→</span></a
+					>
+				</div>
+			</article>
+
+			<div class="history">
+				<h3 class="serif hist-h">{c.experience.before.heading}</h3>
+				<ul class="hist">
+					{
+						c.experience.before.items.map((i) => (
+							<li>
+								<p class="hist-line">
+									<span class="hist-t">
+										<strong>{i.title}</strong> · {i.org}
+									</span>
+									<span class="hist-dots" aria-hidden="true" />
+									<span class="hist-n mono">
+										<Rich text={i.tenure} />
+									</span>
+								</p>
+								<p class="hist-x">{i.text}</p>
+							</li>
+						))
+					}
+					<li>
+						<p class="hist-line">
+							<span class="hist-t">
+								<strong>{c.experience.education.label}:</strong> {c.experience.education.degree} ·{" "}
+								{c.experience.education.school}
+							</span>
+							<span class="hist-dots" aria-hidden="true"></span>
+							<span class="hist-n mono">{c.experience.education.years}</span>
+						</p>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<section id="projects" class="wrap sec" aria-labelledby="pj-title">
+			<header class="sec-head">
+				<h2 id="pj-title" class="serif">{c.projects.heading}</h2>
+				<p>{c.projects.intro}</p>
+			</header>
+			<div class="docs">
+				{
+					c.projects.cards.map((p) => (
+						<article class="doc" aria-labelledby={`pj-${p.id}`}>
+							<h3 id={`pj-${p.id}`} class="serif doc-t">
+								{p.title}
+							</h3>
+							{p.body.map((t) => (
+								<p class="doc-b">
+									<Rich text={t} />
+								</p>
+							))}
+							<h4 class="doc-pl small-print">{p.proofLabel}</h4>
+							<ul class="proofs">
+								{p.proofs.map((t) => (
+									<li>
+										<Rich text={t} />
+									</li>
+								))}
+							</ul>
+							<p class="doc-links">
+								{p.links.map((l) => (
+									<a class="text-link" href={l.href} data-goatcounter-click={l.event}>
+										{l.label}
+									</a>
+								))}
+							</p>
+							<p class="doc-stack small-print">{p.stack}</p>
+						</article>
+					))
+				}
+			</div>
+		</section>
+
+		<section class="wrap sec" aria-labelledby="how-title">
+			<header class="sec-head">
+				<h2 id="how-title" class="serif">{c.how.heading}</h2>
+			</header>
+			<ul class="how">
+				{
+					c.how.items.map((h) => (
+						<li>
+							<h3 class="serif">{h.title}</h3>
+							<p>{h.text}</p>
+							<ul class="how-links">
+								{h.links.map((l) => (
+									<li>
+										<a class="text-link" href={l.href}>
+											{l.label}
+										</a>
+									</li>
+								))}
+							</ul>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="sec see" aria-labelledby="see-title">
+			<header class="wrap sec-head">
+				<h2 id="see-title" class="serif">{c.demo.heading}</h2>
+			</header>
+			<DemoTeaser href={c.demo.href} title={c.demo.title} lead={c.demo.lead} />
+		</section>
+
+		<section class="wrap sec" aria-labelledby="notes-title">
+			<header class="sec-head">
+				<h2 id="notes-title" class="serif">{c.notes.heading}</h2>
+				<p>{c.notes.intro}</p>
+			</header>
+			<NoteList slugs={NOTE_ORDER} limit={4} title="Design notes" />
+			<p class="notes-more small-print">
+				<a class="text-link" href="/notes/">{c.notes.all} <span aria-hidden="true">→</span></a>
+			</p>
+		</section>
+
+		<section class="contact" aria-labelledby="contact-title">
+			<div class="wrap contact-in">
+				<h2 id="contact-title" class="serif">{c.contact.heading}</h2>
+				<p class="contact-lead">{c.contact.lead}</p>
+				<a class="contact-mail serif" href={`mailto:${site.email}`} data-goatcounter-click="contact-email"
+					>{site.email}</a
+				>
+				<p class="contact-alt">
+					<a class="text-link" href={site.cvPath} data-goatcounter-click="contact-cv">{c.contact.cv}</a>
+					<span aria-hidden="true">·</span>
+					<a class="text-link" href={site.linkedin} data-goatcounter-click="contact-linkedin"
+						>{c.contact.linkedin}</a
+					>
+					<span aria-hidden="true">·</span>
+					<a class="text-link" href={site.github} data-goatcounter-click="contact-github">{c.contact.github}</a>
+				</p>
+			</div>
+		</section>
+	</div>
+</BaseLayout>
+
+<style>
+	/* Quiet source marks are numbered in page order (SourceMark's CSS counter). */
+	.pa {
+		counter-reset: src;
+	}
+	.proto-tag {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin: 0 auto;
+		padding-top: var(--s-4);
+	}
+
+	/* ---------- Hero ---------- */
+	.hero {
+		padding-top: var(--s-6);
+	}
+	.hero-grid {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-6);
+		align-items: start;
+	}
+	.hero-copy {
+		grid-column: 1 / span 7;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.eyebrow {
+		margin: 0;
+		color: var(--ink-2);
+	}
+	.display {
+		margin: 0;
+		font-size: min(var(--t-display), 4.75rem);
+		line-height: 0.98;
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+	.display em {
+		color: var(--accent);
+	}
+	.display-kicker {
+		display: block;
+		font-size: max(0.4em, 1.5rem);
+		line-height: 1.15;
+		letter-spacing: -0.005em;
+		color: var(--ink-2);
+		margin-bottom: 0.22em;
+	}
+	.story {
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink-2);
+		max-width: 58ch;
+	}
+	.ctas {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-4);
+		margin-top: var(--s-2);
+	}
+	.btn-line {
+		display: inline-flex;
+		align-items: center;
+		min-height: 52px;
+		padding: 0 var(--s-5);
+		border: 1px solid var(--ink);
+		border-radius: 999px;
+		color: var(--ink);
+		text-decoration: none;
+		font-weight: 500;
+	}
+	.btn-line:hover {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	.sources {
+		margin: 0;
+	}
+
+	/* At a glance: a paper slip with a perforated top edge, lying slightly askew on the desk. */
+	.slip-wrap {
+		grid-column: 9 / span 4;
+		margin-top: var(--s-5);
+		filter: drop-shadow(0 1px 0 rgb(40 30 10 / 0.06)) drop-shadow(0 16px 22px rgb(40 30 10 / 0.16));
+		transform: rotate(0.7deg);
+	}
+	:global([data-theme="dark"]) .slip-wrap {
+		filter: drop-shadow(0 16px 22px rgb(0 0 0 / 0.55));
+	}
+	.slip {
+		background: var(--paper);
+		padding: var(--s-6) var(--s-5) var(--s-5);
+		-webkit-mask: radial-gradient(circle 5px at 50% 0, #0000 97%, #000) top / 16px 100% repeat-x;
+		mask: radial-gradient(circle 5px at 50% 0, #0000 97%, #000) top / 16px 100% repeat-x;
+		border-bottom: 3px double var(--rule-2);
+	}
+	:global([data-theme="dark"]) .slip {
+		outline: 1px solid var(--rule);
+		outline-offset: -1px;
+	}
+	.slip-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding-bottom: var(--s-3);
+		border-bottom: 2px solid var(--ink);
+	}
+	.slip-head h2 {
+		margin: 0;
+		font-size: var(--t-h3);
+		font-style: italic;
+		line-height: 1;
+	}
+	.slip dl {
+		margin: 0;
+	}
+	.slip-row {
+		display: grid;
+		grid-template-columns: 9.5ch minmax(0, 1fr);
+		gap: var(--s-3);
+		padding: var(--s-3) 0;
+		border-bottom: 1px dashed var(--rule-2);
+	}
+	.slip-row:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
+	.slip-row dt {
+		padding-top: 3px;
+	}
+	.slip-row dd {
+		margin: 0;
+		font-size: var(--t-small);
+		line-height: 1.5;
+	}
+	.slip-row dd .stamp {
+		font-size: 11px;
+		margin-right: 2px;
+	}
+
+	/* ---------- Sections ---------- */
+	.sec {
+		padding-top: var(--s-9);
+	}
+	.sec-head {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-3);
+		align-items: baseline;
+		border-top: 2px solid var(--ink);
+		padding-top: var(--s-4);
+	}
+	.sec-head h2 {
+		grid-column: 1 / span 5;
+		margin: 0;
+		font-size: var(--t-h2);
+		line-height: 1;
+		letter-spacing: -0.015em;
+	}
+	.sec-head p {
+		grid-column: 6 / span 6;
+		margin: 0;
+		color: var(--ink-2);
+		font-size: var(--t-lead);
+		line-height: 1.5;
+		max-width: 52ch;
+	}
+	.see .sec-head {
+		margin-inline: auto;
+	}
+	.see :global(.demo) {
+		padding-top: var(--s-6);
+	}
+
+	/* ---------- Experience ---------- */
+	.role {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		grid-template-areas: "m m m m t t t t t t t t" "m m m m b b b b b b b b";
+		grid-template-rows: auto 1fr;
+		margin-top: var(--s-7);
+	}
+	.role-title {
+		grid-area: t;
+		margin: 0;
+		font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+		line-height: 1.05;
+		letter-spacing: -0.01em;
+	}
+	.role-meta {
+		grid-area: m;
+		align-self: start;
+		display: grid;
+		gap: var(--s-1);
+		border-left: 3px solid var(--ink);
+		padding-left: var(--s-4);
+	}
+	.role-meta p {
+		margin: 0;
+	}
+	.role-co {
+		font-size: var(--t-h3);
+		line-height: 1.05;
+	}
+	.role-tenure {
+		font-size: 1.25rem;
+	}
+	.role-main {
+		grid-area: b;
+	}
+	.role-sum {
+		margin: var(--s-4) 0 var(--s-5);
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink-2);
+		max-width: 62ch;
+	}
+	.ledger {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	.ledger li {
+		display: grid;
+		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+		gap: var(--s-1) var(--s-5);
+		padding: var(--s-3) 0;
+		border-bottom: 1px solid var(--rule);
+	}
+	.ledger-k {
+		font-weight: 600;
+		letter-spacing: -0.005em;
+	}
+	.ledger-v {
+		color: var(--ink-2);
+	}
+	.ledger-v :global(.fact) {
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.95em;
+	}
+	.go {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		margin-top: var(--s-3);
+		color: var(--ink);
+		text-underline-offset: 0.25em;
+	}
+	.go:hover {
+		color: var(--accent);
+	}
+
+	.history {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		margin-top: var(--s-7);
+	}
+	.hist-h {
+		grid-column: 1 / span 4;
+		margin: 0;
+		font-size: var(--t-h3);
+		font-style: italic;
+		line-height: 1.1;
+	}
+	.hist {
+		grid-column: 5 / span 8;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	.hist li {
+		padding: var(--s-3) 0;
+		border-bottom: 1px solid var(--rule);
+	}
+	.hist p {
+		margin: 0;
+	}
+	.hist-line {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+	}
+	.hist-t strong {
+		font-weight: 600;
+	}
+	.hist-dots {
+		flex: 1;
+		min-width: var(--s-5);
+		border-bottom: 2px dotted var(--rule-2);
+		transform: translateY(-4px);
+	}
+	.hist-n {
+		white-space: nowrap;
+	}
+	.hist-x {
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		margin-top: 2px !important;
+	}
+
+	/* ---------- Projects: two documents on the desk ---------- */
+	.docs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--gutter);
+		margin-top: var(--s-6);
+		align-items: start;
+	}
+	.doc {
+		background: var(--paper);
+		box-shadow: var(--shadow-paper);
+		padding: var(--s-6) var(--s-6) var(--s-5);
+		border-top: 3px solid var(--ink);
+	}
+	.doc-t {
+		margin: 0 0 var(--s-4);
+		font-size: var(--t-h3);
+		line-height: 1.08;
+	}
+	.doc-b {
+		margin: 0 0 var(--s-5);
+		color: var(--ink-2);
+	}
+	.doc-pl {
+		margin: 0 0 var(--s-2);
+		font-weight: 400;
+	}
+	.proofs {
+		list-style: none;
+		margin: 0 0 var(--s-4);
+		padding: 0;
+		border-top: 1px solid var(--rule-2);
+	}
+	.proofs li {
+		position: relative;
+		padding: var(--s-3) 0 var(--s-3) 8.75rem;
+		border-bottom: 1px dashed var(--rule-2);
+		font-size: var(--t-small);
+		line-height: 1.55;
+		color: var(--ink-2);
+		min-height: 3.25rem;
+	}
+	.proofs li :global(.fact-fig) {
+		position: absolute;
+		left: 0;
+		top: var(--s-3);
+		font-family: var(--font-mono);
+		font-size: 1.25rem;
+		line-height: 1.2;
+		color: var(--ink);
+		white-space: nowrap;
+	}
+	.doc-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-5);
+		margin: 0;
+	}
+	.doc-links .text-link {
+		color: var(--ink);
+	}
+	.doc-stack {
+		margin: var(--s-2) 0 0;
+	}
+
+	/* ---------- How I work ---------- */
+	.how {
+		list-style: none;
+		margin: var(--s-6) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--gutter);
+	}
+	.how > li {
+		border-top: 1px solid var(--rule-2);
+		padding-top: var(--s-4);
+	}
+	.how h3 {
+		margin: 0 0 var(--s-3);
+		font-size: 1.625rem;
+		line-height: 1.1;
+	}
+	.how p {
+		margin: 0 0 var(--s-3);
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		line-height: 1.65;
+	}
+	.how-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--t-small);
+	}
+	.how-links .text-link {
+		min-height: 32px;
+		color: var(--ink);
+	}
+
+	.notes-more {
+		margin: var(--s-4) 0 0;
+	}
+	:global(.pa .notes) {
+		margin-top: var(--s-6);
+	}
+
+	/* ---------- Contact ---------- */
+	.contact {
+		padding-top: var(--s-10);
+	}
+	.contact-in {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		column-gap: var(--gutter);
+		row-gap: var(--s-3);
+		border-top: 2px solid var(--ink);
+		padding-top: var(--s-6);
+	}
+	.contact h2 {
+		grid-column: 1 / span 6;
+		margin: 0;
+		font-size: var(--t-h3);
+		font-style: italic;
+		line-height: 1.1;
+	}
+	.contact-lead {
+		grid-column: 7 / span 6;
+		margin: 0;
+		color: var(--ink-2);
+	}
+	.contact-mail {
+		grid-column: 1 / -1;
+		font-size: clamp(2.25rem, 1rem + 6vw, 6.5rem);
+		line-height: 1;
+		letter-spacing: -0.02em;
+		text-decoration: none;
+		margin-top: var(--s-5);
+		width: fit-content;
+		overflow-wrap: anywhere;
+	}
+	.contact-mail:hover {
+		color: var(--accent);
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+	}
+	.contact-alt {
+		grid-column: 1 / -1;
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--s-2);
+		color: var(--ink-3);
+	}
+
+	/* ---------- Narrower screens ---------- */
+	@media (max-width: 1100px) {
+		.hero-copy {
+			grid-column: 1 / span 7;
+		}
+		.slip-wrap {
+			grid-column: 8 / span 5;
+		}
+	}
+	@media (max-width: 960px) {
+		.hero-copy,
+		.slip-wrap {
+			grid-column: 1 / -1;
+		}
+		.slip-wrap {
+			margin-top: 0;
+			max-width: 34rem;
+			transform: none;
+		}
+		.sec-head h2,
+		.sec-head p {
+			grid-column: 1 / -1;
+		}
+		.role {
+			grid-template-areas: "t t t t t t t t t t t t" "m m m m m m m m m m m m" "b b b b b b b b b b b b";
+			grid-template-rows: none;
+		}
+		.role-meta {
+			margin-top: var(--s-4);
+		}
+		.hist-h,
+		.hist {
+			grid-column: 1 / -1;
+		}
+		.hist-h {
+			margin-bottom: var(--s-3);
+		}
+		.docs {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.how {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.contact h2,
+		.contact-lead {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (max-width: 560px) {
+		.hero {
+			padding-top: var(--s-5);
+		}
+		.hero-copy {
+			gap: var(--s-3);
+		}
+		.display {
+			font-size: 2.875rem;
+		}
+		.display-kicker {
+			font-size: 1.375rem;
+		}
+		.story {
+			font-size: 1.0625rem;
+		}
+		.sec {
+			padding-top: var(--s-8);
+		}
+		.ledger li {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.doc {
+			padding: var(--s-5) var(--s-4) var(--s-4);
+		}
+		.proofs li {
+			padding-left: 0;
+		}
+		.proofs li :global(.fact-fig) {
+			position: static;
+			display: block;
+			margin-bottom: 2px;
+		}
+		.hist-line {
+			flex-wrap: wrap;
+		}
+		.hist-dots {
+			display: none;
+		}
+		.hist-n {
+			flex-basis: 100%;
+			font-size: var(--t-small);
+			color: var(--ink-2);
+		}
+		.contact {
+			padding-top: var(--s-9);
+		}
+	}
+</style>
