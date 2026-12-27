@@ -115,12 +115,20 @@ test("home audit report: the reveal never paints text at partial opacity", async
 	await expect(page.locator(".aud-fail")).toBeInViewport();
 });
 
-test("voice case study: Schedule 1 is the shared AuditReport schedule", async ({ page }) => {
+test("voice case study: the audit report with Schedule 1 attached, rendered once", async ({
+	page,
+}) => {
 	await page.goto("/work/voice-agent-evals-rag/");
-	const sched = page.locator("figure.aud-sched.solo");
+	await expect(page.locator("[data-audit]")).toHaveCount(1);
+	await expect(page.locator("#results ~ * [data-audit], #results ~ [data-audit]")).toHaveCount(1);
+	await expect(page.locator(".aud-sched")).toHaveCount(1);
+	const sched = page.locator("[data-audit] figure.aud-sched");
 	await expect(sched).toHaveCount(1);
 	await expect(sched.getByRole("heading", { name: "The auditor’s adjustments" })).toBeVisible();
 	await expect(sched.locator("tbody tr")).toHaveCount(7);
 	await expect(sched.locator(".k-restated td.num")).toHaveText("72.4");
-	await expect(sched).toHaveAttribute("data-facts", "va-waterfall va-audit");
+	await expect(page.locator("[data-audit]")).toHaveAttribute(
+		"data-facts",
+		"va-weekday va-waterfall va-audit va-evalset",
+	);
 });

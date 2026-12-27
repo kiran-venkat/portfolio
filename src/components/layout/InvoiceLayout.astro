@@ -1,19 +1,29 @@
 ---
 /**
- * InvoiceLayout: a case study set as an invoice (plan §6 moment 3). Extracted from the locked
- * prototype's case page. Header (kicker, from-line, Project / Source / Terms), the title with an
- * "Amount due" box, TL;DR, line items ("paid for with"), "Balance due" (the results), then the
- * body (default slot), then the small print: every declared fact with its public source.
+ * InvoiceLayout: a case study on statement paper (plan §6 moment 3; rework plan §5). The paper,
+ * rules and tabular figures stay; the wording is plain. Top to bottom:
  *
- * Marks are numbered by the fact's index in `facts` (the page's frontmatter facts[]), the same
- * numbers <Fact> uses in the body. The project line and the amount due carry view-transition
- * names case-<slug>-title / case-<slug>-fig, matching the home CaseCard.
+ *   header (kicker, from-line, Project / Source / Terms)
+ *   h1 (a plain title)
+ *   At a glance: What it is · My role · What I did · Why it mattered · Key numbers · Stack · Links
+ *   The story in short
+ *   line items (optional)
+ *   "How it works, in detail" (a divider), then the body (default slot)
+ *   the small print: every declared fact with its public source
+ *
+ * Marks are numbered by the fact's index in `facts` (the page's declared facts), the same numbers
+ * <Fact> uses in the body. The project line carries the view-transition name case-<slug>-title,
+ * matching the home CaseCard.
  */
 
 import { site } from "../../data/site";
 import { fact } from "../../lib/facts";
+import type { AtAGlance } from "../../lib/schemas";
+import { storyBlocks } from "../../lib/text";
+import Fact from "../content/Fact.astro";
+import FactText from "../content/FactText.astro";
 import SourceList from "../content/SourceList.astro";
-import TLDR from "../content/TLDR.astro";
+import SourceMark from "../content/SourceMark.astro";
 
 export interface LineItem {
 	item: string;
@@ -25,44 +35,42 @@ export interface LineItem {
 interface Props {
 	slug: string;
 	project: string;
+	/** The h1. May carry {fact:id} tokens. */
 	title: string;
-	/** Fact id shown in the Amount due box and first under Balance due. */
-	amountDue: string;
 	/** Every fact the page may render, in mark order. */
 	facts: readonly string[];
 	kicker?: string | undefined;
 	source?: { label: string | undefined; href: string } | undefined;
-	tldr?: readonly string[] | undefined;
+	/** The plain opener. Without it the page starts straight at the body. */
+	glance?: AtAGlance | undefined;
+	stack?: readonly string[] | undefined;
+	/** "The story in short" (see storyBlocks for the format). */
+	story?: string | undefined;
 	items?: readonly LineItem[] | undefined;
-	/** Balance due rows (fact ids). Defaults to [amountDue]. */
-	due?: readonly string[] | undefined;
-	dueNote?: string | undefined;
 	comingSoon?: boolean | undefined;
 }
 const {
 	slug,
 	project,
 	title,
-	amountDue,
 	facts,
 	kicker = "Case study",
 	source,
-	tldr,
+	glance,
+	stack = [],
+	story,
 	items,
-	due = [amountDue],
-	dueNote = "Paid in full. Every figure carries a mark; the small print below names the line it comes from.",
 	comingSoon = false,
 } = Astro.props;
 const markNo = (id: string) => facts.indexOf(id) + 1;
-const lead = fact(amountDue);
-const dueFacts = due.map((id) => fact(id));
-/** Character count of a display figure, so CSS can shrink a long one ("81% → 72%") to fit its box. */
-const figLen = (display: string) => `--fig-len: ${Math.max([...display].length, 1)}`;
 const ref = (id: string) => {
 	const n = markNo(id);
 	if (n === 0) throw new Error(`InvoiceLayout: fact ${id} is not in facts[]`);
 	return n;
 };
+for (const k of glance?.keyNumbers ?? []) ref(k.id);
+const blocks = story ? storyBlocks(story) : [];
+const external = (href: string) => href.startsWith("https://");
 ---
 <div class="desk">
 	<article class="invoice" data-print-flat>
@@ -78,23 +86,91 @@ const ref = (id: string) => {
 			</dl>
 		</header>
 
-		<div class="iv-title-row">
-			<h1 class="serif">{title}</h1>
-			<a class="amount-due" href="#due-title">
-				<span class="small-print">Amount due</span>
-				<span
-					class="ad-fig serif"
-					style={`view-transition-name: case-${slug}-fig; ${figLen(lead.display)}`}
-					data-fact={lead.id}
-					>{lead.display}</span
-				>
-				<span class="ad-label">{lead.label}</span>
-			</a>
-		</div>
+		<h1 class="serif iv-h1"><FactText text={title} marks={false} /></h1>
 
 		{comingSoon && <p class="iv-soon"><span class="stamp stamp-held">coming soon</span> The full case study is being written. The figures above are final.</p>}
 
-		{tldr && tldr.length > 0 && <TLDR items={tldr} />}
+		{
+			glance && (
+				<section class="ag" aria-labelledby="ag-title" data-first-screen>
+					<h2 id="ag-title" class="serif ag-h">At a glance</h2>
+					<dl class="ag-list">
+						<div class="ag-row ag-what">
+							<dt>What it is</dt>
+							<dd><FactText text={glance.whatItIs} /></dd>
+						</div>
+						<div class="ag-row ag-role">
+							<dt>My role</dt>
+							<dd><FactText text={glance.myRole} /></dd>
+						</div>
+						<div class="ag-row ag-did">
+							<dt>What I did</dt>
+							<dd>
+								<ul>
+									{glance.whatIDid.map((t) => <li><FactText text={t} /></li>)}
+								</ul>
+							</dd>
+						</div>
+						<div class="ag-row ag-why">
+							<dt>Why it mattered</dt>
+							<dd><FactText text={glance.whyItMattered} /></dd>
+						</div>
+						<div class="ag-row ag-nums" id="key-numbers">
+							<dt>Key numbers</dt>
+							<dd>
+								<ul class="kn">
+									{glance.keyNumbers.map((k) => (
+										<li class="kn-row">
+											<Fact id={k.id} label={k.label ?? (fact(k.id).label ? true : undefined)} mark={false} />
+											<SourceMark id={k.id} />
+										</li>
+									))}
+								</ul>
+							</dd>
+						</div>
+						{stack.length > 0 && (
+							<div class="ag-row ag-stack">
+								<dt>Stack</dt>
+								<dd>{stack.join(" · ")}</dd>
+							</div>
+						)}
+						<div class="ag-row ag-links">
+							<dt>Links</dt>
+							<dd>
+								<ul class="ag-links-list">
+									{glance.links.map((l) => (
+										<li>
+											<a href={l.href} rel={external(l.href) ? "noopener" : undefined}>
+												{l.label} <span aria-hidden="true">{external(l.href) ? "↗" : "→"}</span>
+											</a>
+										</li>
+									))}
+								</ul>
+							</dd>
+						</div>
+					</dl>
+				</section>
+			)
+		}
+
+		{
+			blocks.length > 0 && (
+				<section class="story" aria-labelledby="story-title" data-first-screen>
+					<h2 id="story-title" class="serif">The story in short</h2>
+					<div class="story-body">
+						{blocks.map((b) =>
+							b.kind === "p" ? (
+								<p><FactText text={b.text} /></p>
+							) : (
+								<ul>
+									{b.items.map((t) => <li><FactText text={t} /></li>)}
+								</ul>
+							),
+						)}
+					</div>
+				</section>
+			)
+		}
 
 		{
 			items && items.length > 0 && (
@@ -134,41 +210,19 @@ const ref = (id: string) => {
 			)
 		}
 
-		<section class="due" aria-labelledby="due-title">
-			<div class="due-head">
-				<h2 id="due-title" class="serif">Balance due</h2>
-				<p class="due-note">{dueNote}</p>
-			</div>
-			<dl class="due-list">
-				{
-					dueFacts.map((f, i) => (
-						<div class:list={["due-row", { lead: i === 0 }]}>
-							<dt>
-								{f.label}
-								<a class="mark-ref" href={`#src-${f.id}`} aria-label={`Source ${ref(f.id)}`}>
-									<sup>{ref(f.id)}</sup>
-								</a>
-							</dt>
-							<dd class:list={[i === 0 ? "serif" : "mono"]} style={i === 0 ? figLen(f.display) : undefined}>
-								<span data-count data-fact={f.id}>{f.display}</span>
-							</dd>
-						</div>
-					))
-				}
-			</dl>
-			<span class="stamp stamp-paid due-stamp" aria-hidden="true">measured ✓</span>
-		</section>
+		{
+			Astro.slots.has("default") && (
+				<div class="iv-detail">
+					<h2 id="detail-title" class="serif">How it works, in detail</h2>
+				</div>
+			)
+		}
 
 		<div class="iv-body prose"><slot /></div>
 
 		<SourceList ids={facts} />
 	</article>
 </div>
-<script>
-	import { countUpOnView } from "../../scripts/countup";
-
-	countUpOnView();
-</script>
 
 <style>
 	.desk {
@@ -223,50 +277,12 @@ const ref = (id: string) => {
 		display: inline-block;
 		min-height: 24px;
 	}
-	.iv-title-row {
-		/* The amount-due figure sizes against this row (cqi), so a long figure shrinks to fit. */
-		container-type: inline-size;
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: var(--s-6);
-		align-items: end;
-		margin: var(--s-7) 0 var(--s-6);
-	}
-	.amount-due {
-		display: grid;
-		gap: 4px;
-		justify-items: end;
-		text-align: right;
-		padding: var(--s-3) var(--s-4);
-		border: 1.5px solid var(--ink);
-		text-decoration: none;
-		/* At least 220px, wider only when the figure needs it; the label wraps to the box. */
-		width: fit-content;
-		min-width: 220px;
-		max-width: 100%;
-	}
-	.amount-due:hover {
-		border-color: var(--accent);
-	}
-	.ad-fig {
-		/* 4.5rem, unless the figure is too long to fit in 40% of the row (≈ 0.5em a character). */
-		font-size: min(4.5rem, calc((40cqi - 2.5rem) / (var(--fig-len, 1) * 0.5)));
-		line-height: 0.85;
-		color: var(--credit);
-		white-space: nowrap;
-	}
-	.ad-label {
-		contain: inline-size;
-		justify-self: stretch;
-		font-size: var(--t-micro);
-		color: var(--ink-2);
-	}
-	h1 {
-		margin: 0;
-		font-size: var(--t-h2);
-		line-height: 0.98;
+	.iv-h1 {
+		margin: var(--s-6) 0 var(--s-5);
+		font-size: clamp(2rem, 1.5rem + 1.9vw, 3.25rem);
+		line-height: 1.02;
 		letter-spacing: -0.015em;
-		max-width: 18ch;
+		max-width: 28ch;
 		text-wrap: balance;
 	}
 	.iv-soon {
@@ -277,9 +293,219 @@ const ref = (id: string) => {
 		color: var(--ink-2);
 		font-size: var(--t-small);
 	}
+
+	/* At a glance: label column and plain answers; the key numbers sit in a ruled box. */
+	.ag {
+		container-type: inline-size;
+		padding-top: var(--s-4);
+		border-top: 3px double var(--ink);
+	}
+	.ag-h,
+	.story h2 {
+		margin: 0 0 var(--s-4);
+		font-size: var(--t-h3);
+		font-style: italic;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+	.ag-list {
+		margin: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "what" "role" "did" "why" "nums" "stack" "links";
+	}
+	.ag-what {
+		grid-area: what;
+	}
+	.ag-role {
+		grid-area: role;
+	}
+	.ag-did {
+		grid-area: did;
+	}
+	.ag-why {
+		grid-area: why;
+	}
+	.ag-nums {
+		grid-area: nums;
+	}
+	.ag-stack {
+		grid-area: stack;
+	}
+	.ag-links {
+		grid-area: links;
+	}
+	.ag-row {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3) 0;
+		border-bottom: 1px dotted var(--rule-2);
+	}
+	.ag-row dt {
+		font-family: var(--font-mono);
+		font-size: var(--t-micro);
+		line-height: 1.5;
+		color: var(--ink-3);
+	}
+	.ag-row dd {
+		margin: 0;
+		color: var(--ink);
+		line-height: 1.55;
+		max-width: 62ch;
+	}
+	.ag-row ul {
+		margin: 0;
+		padding-left: 1.2em;
+		list-style: disc;
+	}
+	.ag-row li + li {
+		margin-top: 0.3em;
+	}
+	.ag-row li::marker {
+		color: var(--ink-3);
+	}
+	.ag-stack dd {
+		font-size: var(--t-small);
+		color: var(--ink-2);
+	}
+
+	/* Key numbers: the old amount-due box, with plain labels. */
+	.ag-nums {
+		border: 1.5px solid var(--ink);
+		padding: var(--s-3) var(--s-4) var(--s-2);
+		margin: var(--s-3) 0;
+		align-self: start;
+	}
+	.ag-nums dt {
+		color: var(--ink-2);
+	}
+	.ag-row ul.kn {
+		list-style: none;
+		padding: 0;
+	}
+	.kn-row {
+		padding: var(--s-2) 0;
+		color: var(--ink-2);
+		font-size: var(--t-small);
+		line-height: 1.45;
+	}
+	.kn-row + .kn-row {
+		margin-top: 0;
+		border-top: 1px dotted var(--rule-2);
+	}
+	.kn-row :global(.fact-fig) {
+		display: block;
+		font-family: var(--font-serif);
+		font-size: clamp(2.25rem, 1.9rem + 1.2vw, 2.875rem);
+		line-height: 1;
+		color: var(--credit);
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums lining-nums;
+		margin-bottom: 2px;
+	}
+	.kn-row :global(.fact-label) {
+		color: var(--ink-2);
+	}
+
+	.ag-links-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-5);
+	}
+	.ag-row .ag-links-list {
+		list-style: none;
+		padding: 0;
+	}
+	.ag-links-list li + li {
+		margin-top: 0;
+	}
+	.ag-links-list a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: var(--rule-2);
+		text-underline-offset: 0.2em;
+	}
+	.ag-links-list a:hover {
+		color: var(--accent);
+		text-decoration-color: currentColor;
+	}
+
+	@container (min-width: 640px) {
+		.ag-row:not(.ag-nums) {
+			grid-template-columns: 15ch minmax(0, 1fr);
+			gap: var(--s-4);
+			align-items: baseline;
+		}
+	}
+	@container (min-width: 760px) {
+		.ag-list {
+			grid-template-columns: minmax(0, 1fr) minmax(220px, 17rem);
+			column-gap: var(--s-6);
+			grid-template-areas:
+				"what nums"
+				"role nums"
+				"did nums"
+				"why nums"
+				"stack nums"
+				"links nums";
+			/* The rows keep their own height; the last row absorbs the box's extra height. */
+			grid-template-rows: auto auto auto auto auto 1fr;
+		}
+		.ag-nums {
+			margin: var(--s-3) 0 0;
+		}
+	}
+
+	/* The story in short: prose at reading width. */
+	.story {
+		margin-top: var(--s-7);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ink);
+	}
+	.story-body {
+		max-width: var(--measure);
+		font-size: var(--t-lead);
+		line-height: 1.55;
+		color: var(--ink);
+	}
+	.story-body > * {
+		margin: 0;
+	}
+	.story-body > * + * {
+		margin-top: 0.8em;
+	}
+	.story-body ul {
+		padding-left: 1.2em;
+		list-style: disc;
+	}
+	.story-body li + li {
+		margin-top: 0.25em;
+	}
+	.story-body li::marker {
+		color: var(--ink-3);
+	}
+
+	/* "How it works, in detail": the turn from the plain opener to the depth. */
+	.iv-detail {
+		margin-top: var(--s-8);
+		padding-top: var(--s-3);
+		border-top: 3px double var(--ink);
+	}
+	.iv-detail h2 {
+		margin: 0;
+		font-size: var(--t-h3);
+		font-style: italic;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
 	.items {
 		width: 100%;
 		border-collapse: collapse;
+		margin-top: var(--s-7);
 	}
 	.items thead th {
 		font-family: var(--font-serif);
@@ -330,108 +556,46 @@ const ref = (id: string) => {
 		font-family: var(--font-mono);
 		font-size: 10px;
 	}
-	.due {
-		position: relative;
-		display: grid;
-		grid-template-columns: 1fr 1.6fr;
-		gap: var(--s-6);
-		margin-top: var(--s-7);
-		padding-top: var(--s-5);
-		border-top: 3px double var(--ink);
-	}
-	.due h2 {
-		margin: 0;
-		font-size: var(--t-h2);
-		line-height: 1;
-		font-style: italic;
-	}
-	.due-note {
-		margin: var(--s-4) 0 0;
-		max-width: 30ch;
-		color: var(--ink-2);
-		font-size: var(--t-small);
-		line-height: 1.55;
-	}
-	.due-list {
-		container-type: inline-size;
-		margin: 0;
-	}
-	.due-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		gap: var(--s-5);
-		padding: var(--s-2) 0;
-		border-bottom: 1px dotted var(--rule-2);
-	}
-	.due-row dt {
-		color: var(--ink-2);
-		font-size: var(--t-small);
-		max-width: 34ch;
-	}
-	/* The lead figure is big: keep its label readable, and let the figure drop below it when both don't fit. */
-	@media (min-width: 761px) {
-		.due-row.lead {
-			flex-wrap: wrap;
-		}
-		.due-row.lead dt {
-			flex: 1 1 14ch;
-			min-width: min(14ch, 100%);
-		}
-		.due-row.lead dd {
-			margin-left: auto;
-		}
-	}
-	.due-row dd {
-		margin: 0;
-		font-size: 1.75rem;
-		line-height: 1.1;
-		white-space: nowrap;
-	}
-	.due-row.lead dd {
-		/* Never wider than the list column (≈ 0.5em a character). */
-		font-size: min(clamp(5rem, 3.5rem + 6vw, 9rem), calc(100cqi / (var(--fig-len, 1) * 0.5)));
-		line-height: 0.85;
-		color: var(--credit);
-	}
-	.due-stamp {
-		position: absolute;
-		right: 2%;
-		top: -18px;
-		font-size: 13px;
-		padding: 4px 10px;
-		transform: rotate(-6deg);
-		background: var(--paper);
-	}
 	.iv-body {
-		margin-top: var(--s-8);
+		margin-top: var(--s-6);
 		--sn-w: 13rem;
 		--sn-gap: 2rem;
 	}
 	.iv-body:empty {
 		display: none;
 	}
+	/* Signature pieces in the body (RequestJourney, AuditReport) take the sheet's full width. */
+	.iv-body > :global(.iv-wide) {
+		width: 100%;
+		max-width: none;
+	}
+	.iv-body :global(.iv-wide .wrap) {
+		width: 100%;
+	}
+	@media (max-width: 960px) {
+		/* Below 960 px every part spans the full row, and the 12 gutters alone would be wider
+		   than the sheet's column on a phone. */
+		.iv-body :global(.iv-wide .wrap) {
+			column-gap: 0;
+		}
+	}
+	.iv-body :global(.iv-wide li + li) {
+		margin-top: 0;
+	}
+	/* The audit report's quoted line, sized for the sheet rather than the home page's full width. */
+	.iv-body :global(.iv-wide .aud-quote p) {
+		font-size: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
+	}
 	@media (min-width: 1100px) {
 		/* Leave the right margin of the sheet for sidenotes. */
 		.iv-body {
 			max-width: calc(100% - 15rem);
 		}
+		.iv-body > :global(.iv-wide) {
+			width: calc(100% + 15rem);
+		}
 	}
 	@media (max-width: 760px) {
-		.iv-title-row {
-			grid-template-columns: 1fr;
-		}
-		.amount-due {
-			justify-items: start;
-			text-align: left;
-		}
-		.ad-fig {
-			font-size: min(4.5rem, calc((100cqi - 2.5rem) / (var(--fig-len, 1) * 0.5)));
-		}
-		.due {
-			grid-template-columns: 1fr;
-			gap: var(--s-4);
-		}
 		.items thead {
 			display: none;
 		}
@@ -447,15 +611,9 @@ const ref = (id: string) => {
 			text-align: left !important;
 			padding: var(--s-2) 0 var(--s-4) !important;
 		}
-		.due-row {
-			flex-direction: column-reverse;
-			align-items: flex-start;
-			gap: 4px;
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.iv-meta dd,
-		.ad-fig {
+		.iv-meta dd {
 			view-transition-name: none !important;
 		}
 	}

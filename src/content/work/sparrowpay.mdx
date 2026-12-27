@@ -1,7 +1,7 @@
 ---
-title: "Subscriptions, prepaid wallets and webhooks for a SaaS billing platform."
+title: "SparrowPay: billing for {fact:sp-products number} SaaS products, from Stripe webhooks to a React billing SDK"
 project: "SparrowPay"
-summary: "Subscriptions, prepaid wallets and webhooks for SurveySparrow’s products, from the Postgres ledger to the embeddable React billing SDK."
+summary: "SurveySparrow’s payments and billing platform on Stripe, serving {fact:sp-products}."
 cardLine: "Subscriptions, prepaid wallets and webhooks for SurveySparrow’s {fact:sp-products}, from the Postgres ledger to the embeddable React billing SDK."
 order: 2
 kind: employer
@@ -11,10 +11,32 @@ heroFacts: ["sp-wallets", "sp-subs", "sp-events"]
 pillar: payments
 status: published
 diagram: "sparrowpay-billing.d2"
-tldr:
-  - "Backend engineer on SparrowPay, SurveySparrow’s payments and billing platform on Stripe Billing, and for a period its sole developer."
-  - "Usage billing both ways (prepaid credit wallets and postpaid overage), subscription features Stripe doesn’t offer, and Bill Sparrow, an embeddable React billing SDK."
-  - "Built for retries: a debit can’t charge twice, a redelivered Stripe event is counted rather than applied again, and every billing change is tied to a verified person or system."
+atAGlance:
+  whatItIs: "SurveySparrow’s payments and billing platform on Stripe, serving {fact:sp-products}."
+  myRole: "Backend engineer for {fact:sp-tenure}, and for a period its only developer."
+  whatIDid:
+    - "Built subscription features Stripe doesn’t offer, across multiple Stripe accounts."
+    - "Built prepaid credit wallets and postpaid overage billing that stay correct under retries."
+    - "Built the webhook inbox, the outbound delivery hardening, the audit trail, and Bill Sparrow, an embeddable React billing SDK."
+  whyItMattered: "Billing errors cost money and trust. Each design here makes sure a retry, a redelivered event or a crash can’t charge twice or lose a payment."
+  keyNumbers:
+    - id: sp-wallets
+    - id: sp-subs
+    - id: sp-events
+  links:
+    - label: "LinkedIn"
+      href: "https://www.linkedin.com/in/kiran-venkatachalam/"
+storyShort: |
+  SurveySparrow’s products moved from fixed plans to selling usage, such as messaging and AI features, paid from prepaid credits or billed as overage afterwards. Stripe handles cards and invoices, but it doesn’t keep a spendable balance. And it can deliver the same event more than once.
+
+  I built the parts Stripe leaves to you:
+
+  - wallets credited only after a confirmed payment, with each debit counted once;
+  - an inbox that stores every Stripe event before saying “received”;
+  - an audit trail that ties every change to a person or system;
+  - the subscription features customers and sales kept asking for.
+
+  For a period I was the only developer, so I also took the requirements calls and fixed the escalations myself.
 facts: ["sp-products", "sp-tenure", "sp-wallets", "sp-subs", "sp-events", "sp-webhooks", "sp-audit", "sp-fx"]
 ---
 

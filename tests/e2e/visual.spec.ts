@@ -1,5 +1,5 @@
 /**
- * Visual snapshots (plan §13, §17): home, one case study, the demo's final state and /cv, at 390
+ * Visual snapshots (plan §13, §17): home, the three case studies, the demo's final state and /cv, at 390
  * and 1280 px, light and dark. Reduced motion (the static, complete page), CSS animations off,
  * web fonts awaited, Chromium only, 0.2 % of pixels may differ.
  *
@@ -19,6 +19,8 @@ test.skip(
 const PAGES = [
 	{ name: "home", url: "/" },
 	{ name: "case-gateway", url: "/work/llm-gateway-billing/" },
+	{ name: "case-sparrowpay", url: "/work/sparrowpay/" },
+	{ name: "case-voice", url: "/work/voice-agent-evals-rag/" },
 	{ name: "demo-final", url: "/demo/overspend/?n=500&seed=42&cost=fixed", run: true },
 	{ name: "cv", url: "/cv/" },
 ] as const;
@@ -43,7 +45,8 @@ for (const theme of ["light", "dark"] as const) {
 				await page.goto(p.url);
 				await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 				if ("run" in p) {
-					// Reduced motion jumps straight to the final state.
+					// Reduced motion jumps straight to the final state. The island hydrates when visible.
+					await page.locator(".od").scrollIntoViewIfNeeded();
 					await expect(page.locator(".od")).toHaveAttribute("data-hydrated", "true");
 					await page.getByRole("button", { name: /Fire 500 requests/ }).click();
 					await expect(page.locator(".od-summary")).toContainText("Reserve: 100 succeeded");

@@ -1,0 +1,44 @@
+---
+/**
+ * FactText: frontmatter text with `{fact:id}` tokens, rendered through <Fact>, so a number in a
+ * case study's title, At a glance block or story still comes from facts.yaml with its source mark.
+ *
+ *   {fact:sp-wallets}        → ~275K¹
+ *   {fact:sp-wallets label}  → ~275K prepaid credit wallets¹
+ *   {fact:sp-products claim} → the fact's claim sentence
+ *   {fact:sp-products number}→ 4¹  (the display's leading number, for "billing for 4 SaaS products")
+ *
+ * marks={false} drops the source marks (the h1: the same fact carries its mark just below).
+ */
+import { factNumber, segments } from "../../lib/text";
+import Fact from "./Fact.astro";
+import SourceMark from "./SourceMark.astro";
+
+interface Props {
+	text: string;
+	marks?: boolean | undefined;
+}
+const { text, marks = true } = Astro.props;
+const parts = segments(text);
+const declared = Astro.locals.declaredFacts;
+for (const p of parts) {
+	// <Fact> checks its own id; a number token renders without it, so check here.
+	if ("id" in p && p.mode === "number" && declared && !declared.includes(p.id)) {
+		throw new Error(`{fact:${p.id} number} is not in this page's frontmatter facts[]`);
+	}
+}
+---
+{
+	parts.map((p) =>
+		"text" in p ? (
+			p.text
+		) : p.mode === "number" ? (
+			<>
+				<span class="fact" data-fact={p.id}>{factNumber(p.id)}</span>
+				{marks && <SourceMark id={p.id} />}
+			</>
+		) : (
+			<Fact id={p.id} label={p.mode === "label"} claim={p.mode === "claim"} mark={marks} />
+		),
+	)
+}

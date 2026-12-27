@@ -63,6 +63,21 @@ describe("facts gate", () => {
 		expect(check(facts, [p], [])[0]?.message).toMatch(/uses <Fact id="sp-subs">/);
 	});
 
+	it("key numbers count as declared, and are validated like heroFacts", () => {
+		const p = page(
+			'facts: ["gw-prop"]\natAGlance:\n  keyNumbers:\n    - id: gw-mixed\n    - id: no-such-fact',
+		);
+		expect(p.declared).toEqual(["gw-mixed", "no-such-fact", "gw-prop"]);
+		const ok = '<span data-fact="gw-mixed"></span>';
+		const problems = check(facts, [p], [{ route: "work/demo", text: ok }]);
+		expect(problems.map((x) => x.message)).toEqual(['declares unknown fact id "no-such-fact"']);
+	});
+
+	it("flags a frontmatter {fact:id} token that facts[] doesn't declare", () => {
+		const p = page('title: "Billing for {fact:sp-products number} products"\nfacts: ["gw-prop"]');
+		expect(check(facts, [p], [])[0]?.message).toMatch(/uses <Fact id="sp-products">/);
+	});
+
 	it("flags a declared id that doesn't exist", () => {
 		const p = page('facts: ["no-such-fact"]');
 		expect(check(facts, [p], [])[0]?.message).toMatch(/declares unknown fact id/);

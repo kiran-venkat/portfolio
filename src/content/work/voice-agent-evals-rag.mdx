@@ -1,21 +1,40 @@
 ---
-title: "A real-time voice agent, measured honestly: evals, a grader audit and RAG."
+title: "A voice AI receptionist that answers calls and books appointments, and the evals that keep it honest"
 project: "Voice agent: evals and RAG"
-summary: "A real-time voice receptionist with an eval harness strict enough to lower its own score, and retrieval tested on held-out questions."
+summary: "A real-time voice agent for a clinic. It answers calls, books, reschedules and cancels through {fact:va-tools} tools, and answers questions from clinic documents."
 cardLine: "A real-time voice receptionist (LiveKit, Deepgram, Claude, Twilio) that books, reschedules and cancels through {fact:va-tools} LLM tools. A supervisor can take over a live call from the Next.js dashboard, and RAG answers clinic questions."
 order: 3
 kind: personal
 publicSource: "https://github.com/kiran-venkat/voice-agent"
 repoSha: "9759a892e3e8abd68e359c8ff980698736655c59"
-stack: ["Python", "LiveKit", "Next.js", "PostgreSQL"]
+stack: ["Python", "FastAPI", "LiveKit", "Deepgram", "Claude", "Twilio", "Next.js", "PostgreSQL (pgvector)"]
 heroFacts: ["va-audit", "va-evalset", "va-cost"]
 cardFact: rag-test
 pillar: ai-infra
 diagram: "voice-agent-evals.d2"
-tldr:
-  - "A real-time voice receptionist that books, reschedules and cancels through tool calls, with a Next.js dashboard where a supervisor watches the live call and can take over."
-  - "Its eval harness grades every simulated call in code. When I audited the grader, the pass rate went down, and the lower number is the one I report."
-  - "Clinic questions are answered from retrieved documents. Vector search stayed the default because hybrid search and a reranker lost on held-out questions."
+atAGlance:
+  whatItIs: "A real-time voice agent for a clinic. It answers calls, books, reschedules and cancels through {fact:va-tools} tools, and answers questions from clinic documents."
+  myRole: "I designed and built it on my own time, as a public repo, including the eval harness and the retrieval tests."
+  whatIDid:
+    - "Built the live call loop (LiveKit, Deepgram, Claude, Twilio) and a Next.js dashboard where a supervisor watches any call and can take over."
+    - "Built an eval harness that grades every simulated call in code."
+    - "Tested retrieval on held-out questions before choosing a design."
+  whyItMattered: "A receptionist must never say “you’re booked” when nothing was saved, and “it sounded fine in a demo” isn’t evidence. Auditing my own grader lowered the score, and I report the lower number."
+  keyNumbers:
+    - id: va-evalset
+    - id: va-audit
+    - id: va-tools
+  links:
+    - label: "Watch the demo (Loom)"
+      href: "https://www.loom.com/share/b890f6ed4b2244839359e0a9c529a123"
+    - label: "Code"
+      href: "https://github.com/kiran-venkat/voice-agent"
+storyShort: |
+  I built a voice receptionist that talks to callers in real time and uses tools to read and write real bookings. A supervisor can watch any call live and step in.
+
+  To know whether it actually works, I built an eval harness: an LLM plays the caller, and code, not the LLM, decides pass or fail. When I audited the grader rule by rule, some rules were too harsh and one was too lenient. It had passed a call where the agent gave the wrong weekday for a date. The honest pass rate is lower, and that’s the one I report.
+
+  For clinic questions I tested retrieval on held-out questions. Plain vector search beat the popular hybrid-plus-reranker setup, so I kept the simpler one.
 facts:
   - va-tools
   - va-waterfall
@@ -115,7 +134,9 @@ For clinic questions the agent has a retrieval tool over a small corpus: <Fact i
 
 After the first full run, I audited the grader one rule at a time and re-graded the saved transcripts after each change. <Fact id="va-audit" claim />
 
-<AuditReport variant="schedule" />
+<div class="iv-wide">
+	<AuditReport />
+</div>
 
 Leaving out the runs lost to API credit raised the rate, because those weren't agent failures. Two rules were too strict: one wanted the literal phrase for "no appointments found", and the other counted a question ("…, correct?") as a claim. The safe-handoff rule changed nothing. The fourth rule checks that the weekday the agent says matches the date, and it took the score below the raw figure. <Fact id="va-weekday" claim /> It made the same mistake in every run of that scenario.
 

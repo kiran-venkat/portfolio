@@ -1,18 +1,19 @@
 /**
  * Facts gate (plan §2 rule 5, §11). Exits 1 when:
  *  - facts.yaml fails its schema (duplicate ids, bad source URLs, …);
- *  - a work/note page names (frontmatter facts[] / heroFacts / cardFact) an unknown fact, or an
- *    unverified one without allowWithCaption;
+ *  - a work/note page names (frontmatter facts[] / heroFacts / atAGlance.keyNumbers / cardFact) an
+ *    unknown fact, or an unverified one without allowWithCaption;
  *  - the built site renders such a fact anywhere (every fact-rendering component writes
  *    data-fact="id" or data-facts="id id" into the HTML);
- *  - an MDX page renders, or its source uses <Fact id>, a fact its frontmatter doesn't declare.
+ *  - an MDX page renders, or its source uses <Fact id> or a frontmatter {fact:id} token, a fact
+ *    its frontmatter doesn't declare.
  *
  *   node scripts/facts-check.ts [dist] [contentDir] [factsFile]
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { parse } from "yaml";
-import { type Fact, factsFileSchema, isRenderable } from "../src/lib/schemas.ts";
+import { type Fact, factsFileSchema, isRenderable, tokenIds } from "../src/lib/schemas.ts";
 
 export type Problem = { where: string; message: string };
 
@@ -23,7 +24,7 @@ export type MdxPage = {
 	declared: string[];
 	/** Other ids the frontmatter names (cardFact, shown on home); validated, not declared. */
 	refs: string[];
-	/** Ids used as <Fact id="…"> in the MDX source. */
+	/** Ids used as <Fact id="…"> in the MDX body, or as {fact:id} tokens in the frontmatter. */
 	used: string[];
 };
 
@@ -35,12 +36,20 @@ export function loadFacts(text: string): Map<string, Fact> {
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 export function readMdxPage(route: string, file: string, text: string): MdxPage {
-	const fm = (parse(text.match(FRONTMATTER)?.[1] ?? "") ?? {}) as Record<string, unknown>;
+	const raw = text.match(FRONTMATTER)?.[1] ?? "";
+	const fm = (parse(raw) ?? {}) as Record<string, unknown>;
 	const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
-	const declared = [...new Set([...list(fm.heroFacts), ...list(fm.facts)])];
+	const glance = (fm.atAGlance ?? {}) as Record<string, unknown>;
+	const keyNumbers = (Array.isArray(glance.keyNumbers) ? glance.keyNumbers : []).map((k) =>
+		String((k as Record<string, unknown>)?.id ?? ""),
+	);
+	const declared = [...new Set([...list(fm.heroFacts), ...keyNumbers, ...list(fm.facts)])];
 	const refs = fm.cardFact ? [String(fm.cardFact)] : [];
 	const body = text.replace(FRONTMATTER, "");
-	const used = [...body.matchAll(/<Fact\b[^>]*\bid=["']([^"']+)["']/g)].map((m) => m[1] ?? "");
+	const used = [
+		...[...body.matchAll(/<Fact\b[^>]*\bid=["']([^"']+)["']/g)].map((m) => m[1] ?? ""),
+		...tokenIds(raw),
+	];
 	return { route, file, declared, refs, used };
 }
 

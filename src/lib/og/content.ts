@@ -7,6 +7,7 @@ import { readdirSync } from "node:fs";
 import { sep } from "node:path";
 import { type PageCopy, proofFromFact } from "../../data/og";
 import { site } from "../../data/site";
+import { withFacts } from "../text";
 import { cardKey, normalizeRoute, pageFileToRoute } from "./routes";
 import type { OgCard, OgProof } from "./types";
 
@@ -14,7 +15,7 @@ import type { OgCard, OgProof } from "./types";
 export const collectionRoutes: Readonly<
 	Record<string, { prefix: string; doc: string; proofHeading: string }>
 > = {
-	work: { prefix: "/work/", doc: "Case study", proofHeading: "Amount due" },
+	work: { prefix: "/work/", doc: "Case study", proofHeading: "Key numbers" },
 	notes: { prefix: "/notes/", doc: "Design note", proofHeading: "Measured" },
 	// v2 (plan §10): inert until the collection exists. "Prepared for <company>".
 	companies: { prefix: "/for/", doc: "Prepared for", proofHeading: "Already built" },
@@ -79,13 +80,23 @@ export function entryCard(
 	const source = sourceValue(data.publicSource, data.repoSha);
 	if (source) meta.push({ label: "Source", value: source });
 
-	// The lead figure: the invoice's amount due, else the card or first highlighted fact.
+	// The lead figure: the case study's first key number (with its plain label), else the first
+	// hero, card or highlighted fact.
+	const glance = (data.atAGlance ?? {}) as { keyNumbers?: { id?: unknown; label?: unknown }[] };
+	const key = glance.keyNumbers?.[0];
+	const keyId = typeof key?.id === "string" ? key.id : undefined;
 	const lead =
-		ids(data.heroFacts)[0] ?? str(data.cardFact) ?? ids(data.highlights)[0] ?? ids(data.facts)[0];
+		keyId ??
+		ids(data.heroFacts)[0] ??
+		str(data.cardFact) ??
+		ids(data.highlights)[0] ??
+		ids(data.facts)[0];
+	const summary = str(data.summary);
 	const proofs: OgProof[] = lead
-		? [proofFromFact(lead)]
-		: [{ figure: "", label: str(data.summary) ?? site.headline }];
-	const title = str(data.headline) ?? str(data.title) ?? id;
+		? [proofFromFact(lead, lead === keyId ? str(key?.label) : undefined)]
+		: [{ figure: "", label: summary ? withFacts(summary).text : site.headline }];
+	const rawTitle = str(data.headline) ?? str(data.title);
+	const title = rawTitle ? withFacts(rawTitle).text : id;
 	const card: Omit<OgCard, "alt"> = {
 		key: cardKey(route),
 		route,

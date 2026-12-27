@@ -6,6 +6,8 @@
  *
  *   <Fact id="sp-subs" />                → 775K+¹
  *   <Fact id="sp-subs" label />          → 775K+ subscriptions on the platform¹
+ *   <Fact id="gw-mixed" label="overspends" /> → 0 overspends¹ (a plain label; the claim in the
+ *                                          margin note and the Small print stays the fact's own)
  *   <Fact id="gw-500-100" claim />       → the exact claim sentence (its mark shows only the source)
  *   <Fact id="sp-subs" mark={false} />   → no source mark (when a mark sits nearby)
  */
@@ -14,8 +16,8 @@ import SourceMark from "./SourceMark.astro";
 
 interface Props {
 	id: string;
-	/** Append the fact's label after the figure. */
-	label?: boolean | undefined;
+	/** Append the fact's label after the figure; a string replaces the fact's label. */
+	label?: boolean | string | undefined;
 	/** Render the exact claim sentence instead of the short display. */
 	claim?: boolean | undefined;
 	mark?: boolean | undefined;
@@ -26,9 +28,9 @@ const declared = Astro.locals.declaredFacts;
 if (declared && !declared.includes(id)) {
 	throw new Error(`<Fact id="${id}"> is not in this page's frontmatter facts[]`);
 }
-const text = claim ? f.claim : label && f.label ? `${f.display} ${f.label}` : f.display;
+const labelText = typeof label === "string" ? label : label ? f.label : undefined;
 ---
-<span class="fact" data-fact={id}>{text}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} sourceOnly={claim} />}
+<span class="fact" data-fact={id}>{claim ? f.claim : labelText ? <><span class="fact-fig">{f.display}</span> <span class="fact-label">{labelText}</span></> : f.display}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} sourceOnly={claim} />}
 
 <style>
 	.fact {
