@@ -27,7 +27,7 @@ PRs and weekly (`lychee.toml`).
 
 ### Visual snapshots
 
-`tests/e2e/visual.spec.ts` compares home, the gateway case study, the demo's final state and /cv
+`tests/e2e/visual.spec.ts` compares home, the three case studies, the demo's final state and /cv
 at 390 and 1280 px, light and dark, against baselines in `tests/e2e/__screenshots__/`. They are
 Linux renders made on the CI runner (macOS rasterises fonts differently, so the spec skips there).
 After an intended visual change, refresh them from the branch:

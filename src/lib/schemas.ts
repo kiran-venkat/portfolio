@@ -46,10 +46,47 @@ export function isRenderable(f: Fact): boolean {
 	return f.status === "verified" || f.allowWithCaption === true;
 }
 
-export const workSchema = z.object({
+/** `{fact:id}` tokens in frontmatter text (optionally `{fact:id label|claim|number}`). */
+export const FACT_TOKEN = /\{fact:([a-z0-9-]+)(?:\s+(label|claim|number))?\}/g;
+
+/** Every fact id a piece of frontmatter text names through `{fact:…}` tokens. */
+export function tokenIds(text: string): string[] {
+	return [...text.matchAll(FACT_TOKEN)].map((m) => m[1] ?? "");
+}
+
+/** A link in a case study's At a glance block: a site path or an https URL. */
+const glanceLinkSchema = z.object({
+	label: z.string().min(1),
+	href: z.string().regex(/^(\/|https:\/\/)/, "a site path (/…) or an https URL"),
+});
+
+/**
+ * A case study's plain opener (rework plan §5), rendered by WorkLayout before the depth.
+ * Text may carry `{fact:id}` tokens; they render through <Fact>, so no number is typed here.
+ */
+export const atAGlanceSchema = z.object({
+	/** One plain sentence. Also the page's meta description and the OG card's line. */
+	whatItIs: z.string().min(1),
+	myRole: z.string().min(1),
+	/** Three bullets, verbs first. */
+	whatIDid: z.array(z.string().min(1)).length(3),
+	whyItMattered: z.string().min(1),
+	/** 2–3 numbers. `label` overrides the fact's own label (its claim stays the fact's own). */
+	keyNumbers: z
+		.array(z.object({ id: factIdSchema, label: z.string().min(1).optional() }))
+		.min(2)
+		.max(3),
+	links: z.array(glanceLinkSchema).min(1),
+});
+export type AtAGlance = z.infer<typeof atAGlanceSchema>;
+
+const workObject = z.object({
 	title: z.string().min(1),
-	/** ≤ 160 characters: meta description and card line. */
-	summary: z.string().min(1).max(160),
+	/**
+	 * The "What it is" line, kept for listings. May carry {fact:id} tokens; resolved it stays
+	 * ≤ 160 characters (tests/unit/work.test.ts), as it feeds meta descriptions.
+	 */
+	summary: z.string().min(1).max(200),
 	order: z.number().int(),
 	kind: z.enum(["employer", "personal"]),
 	/** "linkedin" or the public repo URL. */
@@ -59,7 +96,7 @@ export const workSchema = z.object({
 		.regex(/^[0-9a-f]{7,40}$/)
 		.optional(),
 	stack: z.array(z.string()).default([]),
-	/** Three fact ids for the invoice header. */
+	/** Three fact ids: the home card figure (heroFacts[0]) and the first source marks. The case study shows atAGlance.keyNumbers. */
 	heroFacts: z.array(factIdSchema).length(3),
 	/** Card title and the invoice's "Project" line, e.g. "The LLM gateway billing engine". */
 	project: z.string().min(1),
@@ -67,8 +104,6 @@ export const workSchema = z.object({
 	cardFact: factIdSchema.optional(),
 	/** The home card's line. Write numbers as {fact:id}; they render from facts.yaml. */
 	cardLine: z.string().optional(),
-	/** Invoice "In three lines" box. */
-	tldr: z.array(z.string()).optional(),
 	pillar: z.enum(["payments", "ai-infra"]),
 	/** Path under src/diagrams/, e.g. "gateway-reserve.d2". */
 	diagram: z.string().optional(),
@@ -77,6 +112,40 @@ export const workSchema = z.object({
 	facts: z.array(factIdSchema).default([]),
 	/** "coming-soon" pages render a placeholder body and stay noindex. */
 	status: z.enum(["coming-soon", "published"]).default("published"),
+	atAGlance: atAGlanceSchema,
+	/**
+	 * "The story in short": about 150 words. Paragraphs are separated by a blank line; a block
+	 * whose lines all start with "- " is a bullet list. `{fact:id}` tokens allowed.
+	 */
+	storyShort: z.string().min(1),
+});
+
+/** Every `{fact:…}` token must name a fact the page declares (heroFacts ∪ keyNumbers ∪ facts). */
+export const workSchema = workObject.superRefine((d, ctx) => {
+	const declared = new Set([
+		...d.heroFacts,
+		...d.facts,
+		...d.atAGlance.keyNumbers.map((k) => k.id),
+	]);
+	const g = d.atAGlance;
+	const texts = [
+		d.title,
+		d.summary,
+		d.cardLine ?? "",
+		d.storyShort,
+		g.whatItIs,
+		g.myRole,
+		g.whyItMattered,
+		...g.whatIDid,
+	];
+	for (const id of texts.flatMap(tokenIds)) {
+		if (!declared.has(id)) {
+			ctx.addIssue({
+				code: "custom",
+				message: `{fact:${id}} is not in heroFacts, facts or keyNumbers`,
+			});
+		}
+	}
 });
 export type WorkData = z.infer<typeof workSchema>;
 

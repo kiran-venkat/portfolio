@@ -8,6 +8,8 @@ const SUMMARY_42_500 =
 
 async function ready(page: Page, url = DEMO) {
 	await page.goto(url);
+	// The island hydrates when visible; the live statement above it can push it below the fold.
+	await page.locator(".od").scrollIntoViewIfNeeded();
 	await expect(page.locator(".od")).toHaveAttribute("data-hydrated", "true");
 }
 
@@ -179,4 +181,32 @@ test("case study embed: fires and lands on the same summary", async ({ page }) =
 		"href",
 		"/demo/overspend?n=500&seed=42&cost=fixed",
 	);
+});
+
+test("the live statement opens the demo page, above the demo", async ({ page }) => {
+	await page.goto("/demo/overspend/");
+	const stmt = page.locator(".dp-head .stmt");
+	await expect(stmt).toHaveCount(1);
+	await expect(stmt.locator(".stmt-line")).toHaveCount(8);
+	const y = await page.evaluate(() =>
+		[".dp-head .stmt", ".dp-demo"].map(
+			(s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1,
+		),
+	);
+	expect(y[0]).toBeGreaterThanOrEqual(0);
+	expect(y[0]).toBeLessThan(y[1] ?? 0);
+	// It hydrates after paint and starts printing.
+	await expect(page.locator(".dp-head .stmt-pause")).toHaveText("Pause printing", {
+		timeout: 10_000,
+	});
+});
+
+test("reduced motion: the live statement holds its poster frame", async ({ browser }) => {
+	const ctx = await hermeticContext(await browser.newContext({ reducedMotion: "reduce" }));
+	const page = await ctx.newPage();
+	await page.goto("/demo/overspend/");
+	await page.waitForTimeout(2500); // past load + idle hydration
+	await expect(page.locator(".dp-head .stmt-pause")).toHaveText("Printing off");
+	await expect(page.locator(".dp-head .stmt-pause")).toBeDisabled();
+	await ctx.close();
 });

@@ -1,21 +1,41 @@
 ---
-title: "Prepaid credits that can’t be overspent, even when the stream breaks."
+title: "An LLM gateway that bills AI usage without letting anyone overspend"
 project: "The LLM gateway billing engine"
-summary: "A double-entry credit ledger that reserves before every provider call, so prepaid customers can’t overspend, even mid-stream."
+summary: "One OpenAI-compatible API over OpenAI, Anthropic and Gemini, with a billing engine built on a double-entry credit ledger in Postgres."
 cardLine: "A double-entry credit ledger that reserves before every provider call, so prepaid customers can’t overspend, even mid-stream."
 order: 1
 kind: personal
 publicSource: "https://github.com/kiran-venkat/llm-gateway"
 repoSha: "02fd9a7279dd678728cc3f7a689c03662213c935"
-stack: ["TypeScript", "NestJS", "PostgreSQL", "Prisma", "Redis", "SSE"]
+stack: ["TypeScript", "NestJS", "PostgreSQL", "Prisma", "Redis", "Server-Sent Events"]
 heroFacts: ["gw-mixed", "gw-500-100", "gw-tests"]
 pillar: payments
 status: published
 diagram: "gateway-billing.d2"
-tldr:
-  - "Before any provider call, the gateway holds the most the request could cost. When the stream ends it settles the real cost and returns the rest, or releases the whole hold if nothing was produced."
-  - "The no-overspend rule is a Postgres constraint in the same transaction as the ledger, so retries, broken streams and crashes can’t push a wallet below zero."
-  - "I measured it instead of assuming: concurrency runs, a shuffled replay, and a benchmark that showed my own estimate was wrong."
+atAGlance:
+  whatItIs: "One OpenAI-compatible API over OpenAI, Anthropic and Gemini, with a billing engine built on a double-entry credit ledger in Postgres."
+  myRole: "I designed and built it on my own time, as a public repo."
+  whatIDid:
+    - "Reserved credits before every provider call and settled the real cost when the stream ended."
+    - "Made metering count each request exactly once, even when a stream breaks or the client disconnects."
+    - "Made Postgres itself refuse any overspend, and tested it under heavy concurrency."
+  whyItMattered: "With AI usage, the cost isn’t known until the answer finishes. A naive “check the balance, then charge” design lets a burst of requests overspend a prepaid wallet. This one can’t."
+  keyNumbers:
+    - id: gw-500-100
+    - id: gw-mixed
+      label: "overspends in 20 runs of 1,000 concurrent requests"
+    - id: gw-tests
+  links:
+    - label: "Try the demo"
+      href: "/demo/overspend"
+    - label: "Code"
+      href: "https://github.com/kiran-venkat/llm-gateway"
+storyShort: |
+  At SparrowPay I learned where money goes wrong: retries, crashes and two requests at once. AI usage makes it harder, because you only know what a request cost after the model finishes streaming.
+
+  So the gateway holds the most a request could cost before calling the provider. It charges the real amount at the end and returns the rest, or releases the whole hold if nothing came back. The rule that a wallet can’t go below zero lives in the database, in the same transaction as the ledger.
+
+  I didn’t assume it worked. I ran it under concurrency, replayed every event in shuffled order, and benchmarked it. The benchmark showed my own throughput estimate was wrong.
 facts:
   [
     "gw-mixed",
@@ -33,6 +53,7 @@ facts:
 
 import CTAGroup from "../../components/content/CTAGroup.astro";
 import OverspendEmbed from "../../components/demo/OverspendEmbed.astro";
+import RequestJourney from "../../components/signature/RequestJourney.astro";
 
 export const repo = "https://github.com/kiran-venkat/llm-gateway/blob/02fd9a7279dd678728cc3f7a689c03662213c935";
 
@@ -134,6 +155,10 @@ Every movement of credit is a balanced journal entry in integer micro-credits (`
 />
 
 The failure policy is “charge what was delivered”. An error before the first token releases the hold. A failure midway or a client disconnect charges the tokens delivered, because the customer got them and the provider billed for them. If the provider reports more than the bound (hidden reasoning tokens, say), the wallet pays what its headroom allows and the rest is written off and counted.
+
+<div class="iv-wide">
+	<RequestJourney />
+</div>
 
 ## Key decisions and trade-offs
 

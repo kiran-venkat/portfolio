@@ -76,7 +76,7 @@ describe("OG card content", () => {
 		expect(pageCopy["/cv/"]).toBeDefined();
 	});
 
-	it("builds a work card from frontmatter: amount due is heroFacts[0]", () => {
+	it("builds a work card from frontmatter: without key numbers, the lead is heroFacts[0]", () => {
 		const c = entryCard("work", "llm-gateway-billing", {
 			title: "Prepaid credits.",
 			project: "The LLM gateway billing engine",
@@ -92,6 +92,19 @@ describe("OG card content", () => {
 			{ label: "Source", value: "github.com/kiran-venkat/llm-gateway@02fd9a7" },
 		]);
 		expect(c.proofs[0]).toMatchObject({ factId: "gw-mixed", figure: "0" });
+	});
+
+	it("a work card leads with the first key number, its plain label and a resolved title", () => {
+		const c = entryCard("work", "sparrowpay", {
+			title: "SparrowPay: billing for {fact:sp-products number} SaaS products",
+			project: "SparrowPay",
+			publicSource: "linkedin",
+			heroFacts: ["sp-wallets", "sp-subs", "sp-events"],
+			atAGlance: { keyNumbers: [{ id: "gw-mixed", label: "overspends" }, { id: "sp-subs" }] },
+		});
+		expect(c.title).toBe("SparrowPay: billing for 4 SaaS products");
+		expect(c.proofHeading).toBe("Key numbers");
+		expect(c.proofs[0]).toMatchObject({ factId: "gw-mixed", figure: "0", label: "overspends" });
 	});
 
 	it("builds a note card, and falls back to the summary when there is no fact", () => {

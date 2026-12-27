@@ -8,6 +8,8 @@ import CaseCardList from "../components/content/CaseCardList.astro";
 import CTAGroup from "../components/content/CTAGroup.astro";
 import DecisionTable from "../components/content/DecisionTable.astro";
 import Diagram from "../components/content/Diagram.astro";
+import Fact from "../components/content/Fact.astro";
+import FactText from "../components/content/FactText.astro";
 import Figure from "../components/content/Figure.astro";
 import LedgerTable from "../components/content/LedgerTable.astro";
 import { mdxComponents } from "../components/content/mdx";
@@ -121,6 +123,13 @@ const swatches = [
 				<div class="prose"><ProseSample components={mdxComponents} /></div>
 				<SourceList ids={declared} />
 			</div>
+		</section>
+
+		<section class="ks-sec" aria-labelledby="ks-facttext">
+			<h2 id="ks-facttext" class="ks-h serif">FactText ({"{fact:id}"} tokens in frontmatter text), Fact label override</h2>
+			<p><FactText text="Platform: {fact:sp-subs label} · a proof: {fact:gw-500-100}" /></p>
+			<p><Fact id="sp-subs" label="subscriptions (a label override)" /></p>
+			<p class="small-print">Case studies render their At a glance block, key numbers and story in short with these (see /work/*).</p>
 		</section>
 
 		<section class="ks-sec" aria-labelledby="ks-blocks">

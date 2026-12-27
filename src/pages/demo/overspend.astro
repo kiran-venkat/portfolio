@@ -2,7 +2,9 @@
 /**
  * /demo/overspend: the signature demo (plan §7). The story runs top to bottom: one wallet, a
  * burst of requests, two ledgers side by side; then why the right side can't fail (the floor is
- * a database constraint); then the real numbers from the repo. The island is the only JS.
+ * a database constraint); then the real numbers from the repo. The header carries the live
+ * statement (LiveLedgerHero, moved here from home in the rework): the reserve-first design running
+ * on its own, as the intro. It hydrates after paint and holds its poster frame with reduced motion.
  */
 import { Code } from "astro:components";
 import Fact from "../../components/content/Fact.astro";
@@ -10,6 +12,7 @@ import OverspendDemo from "../../components/demo/OverspendDemo.tsx";
 import { LEDGER_DDL } from "../../components/demo/postgres/ledger-ddl";
 import PostgresPanel from "../../components/demo/postgres/PostgresPanel.tsx";
 import BaseLayout from "../../components/layout/BaseLayout.astro";
+import LiveLedgerHero from "../../components/signature/LiveLedgerHero.tsx";
 import { statementTheme } from "../../lib/code-theme";
 import { fact } from "../../lib/facts";
 import { formatMB, pgliteDownloadBytes } from "../../lib/pglite-size";
@@ -59,6 +62,7 @@ ALTER TABLE ledger_accounts
 				the measured results from the repo.
 			</p>
 		</div>
+		<LiveLedgerHero client:afterpaint />
 	</header>
 
 	<section class="wrap dp-demo" aria-label="The demo">
@@ -141,10 +145,15 @@ ALTER TABLE ledger_accounts
 		column-gap: var(--gutter);
 		row-gap: var(--s-5);
 		padding-block: var(--s-8) var(--s-7);
-		align-items: end;
+		/* The live statement takes the right column; the title and the dek stack on the left. */
+		grid-template-areas:
+			"h h h h h h h stmt stmt stmt stmt stmt"
+			"d d d d d d . stmt stmt stmt stmt stmt";
+		grid-template-rows: auto 1fr;
+		align-items: start;
 	}
 	.dp-head h1 {
-		grid-column: 1 / span 7;
+		grid-area: h;
 		margin: 0;
 		font-size: min(var(--t-display), 5.25rem);
 		line-height: 0.98;
@@ -155,7 +164,8 @@ ALTER TABLE ledger_accounts
 		color: var(--refused);
 	}
 	.dp-dek {
-		grid-column: 8 / span 5;
+		grid-area: d;
+		max-width: 54ch;
 	}
 	.dp-dek .lead {
 		margin: 0;
@@ -288,8 +298,13 @@ ALTER TABLE ledger_accounts
 	}
 
 	@media (max-width: 960px) {
-		.dp-head h1,
-		.dp-dek,
+		.dp-head {
+			grid-template-areas:
+				"h h h h h h h h h h h h"
+				"d d d d d d d d d d d d"
+				"stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt stmt";
+			grid-template-rows: none;
+		}
 		.dp-why-text,
 		.dp-sql {
 			grid-column: 1 / -1;

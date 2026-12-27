@@ -116,8 +116,21 @@ const nodes = [
 <script>
   import { whenNear } from '../../scripts/defer';
 
-  // GSAP + ScrollTrigger + SplitText (~48 KB gz) load only after first paint, as the journey nears.
-  whenNear('[data-journey]', () => import('../../scripts/journey').then((m) => m.init()));
+  // GSAP + ScrollTrigger + SplitText (~48 KB gz) load only after first paint, as the journey nears,
+  // and only where the pinned story runs (wide screens, motion allowed). Elsewhere the static
+  // worked example is the whole piece, so phones never download GSAP.
+  const LIVE = '(min-width: 961px) and (prefers-reduced-motion: no-preference)';
+  whenNear('[data-journey]', () => {
+    const mq = matchMedia(LIVE);
+    const load = () => import('../../scripts/journey').then((m) => m.init());
+    if (mq.matches) { load(); return; }
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) return;
+      mq.removeEventListener('change', onChange);
+      load();
+    };
+    mq.addEventListener('change', onChange);
+  });
 </script>
 
 <style>
