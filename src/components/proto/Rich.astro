@@ -1,0 +1,26 @@
+---
+/**
+ * Rich (R1 prototypes): one line of copy-deck text with its fact tokens rendered through <Fact>,
+ * each with the quiet source mark (rework §3.5). Tokens, as in portfolio-staging/rework-copy.md:
+ *   {fact:id}               → the fact's display
+ *   {fact:id label}         → display + the fact's own label
+ *   {fact:id|plain label}   → display + a plain label override (the claim stays the fact's own)
+ * So the copy lives in a data module as plain strings and never types a number itself.
+ */
+import Fact from "../content/Fact.astro";
+
+interface Props {
+	text: string;
+}
+const { text } = Astro.props;
+type Part = string | { id: string; label: boolean | string };
+const parts: Part[] = [];
+let last = 0;
+for (const m of text.matchAll(/\{fact:([a-z0-9-]+)(?:( label)|\|([^}]+))?\}/g)) {
+	if (m.index > last) parts.push(text.slice(last, m.index));
+	parts.push({ id: m[1] ?? "", label: m[3] ?? Boolean(m[2]) });
+	last = m.index + m[0].length;
+}
+if (last < text.length) parts.push(text.slice(last));
+---
+{parts.map((p) => (typeof p === "string" ? p : <Fact id={p.id} label={p.label} quiet />))}

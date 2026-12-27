@@ -48,3 +48,7 @@
 
 /kitchen-sink/*
   X-Robots-Tag: noindex
+
+# R1 home layout prototypes: never indexed or followed.
+/proto/*
+  X-Robots-Tag: noindex, nofollow

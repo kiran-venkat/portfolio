@@ -8,27 +8,34 @@
  *   <Fact id="sp-subs" label />          → 775K+ subscriptions on the platform¹
  *   <Fact id="gw-500-100" claim />       → the exact claim sentence (its mark shows only the source)
  *   <Fact id="sp-subs" mark={false} />   → no source mark (when a mark sits nearby)
+ *   <Fact id="gw-mixed" label="overspends in 20 runs" /> → a plain label in place of the fact's
+ *        own (surface copy, rework §3.3); the figure and the claim stay the fact's own
+ *   <Fact id="sp-subs" quiet />          → a small numbered superscript mark; the source shows on
+ *        hover/focus (rework §3.5) instead of the bracketed [repo@sha · file] tag
  */
 import { fact } from "../../lib/facts";
 import SourceMark from "./SourceMark.astro";
 
 interface Props {
 	id: string;
-	/** Append the fact's label after the figure. */
-	label?: boolean | undefined;
+	/** Append the fact's label after the figure; a string replaces the label (the claim is unchanged). */
+	label?: boolean | string | undefined;
 	/** Render the exact claim sentence instead of the short display. */
 	claim?: boolean | undefined;
 	mark?: boolean | undefined;
+	/** A quiet superscript mark (source on hover/focus) in place of the inline source tag. */
+	quiet?: boolean | undefined;
 }
-const { id, label = false, claim = false, mark = true } = Astro.props;
+const { id, label = false, claim = false, mark = true, quiet = false } = Astro.props;
 const f = fact(id);
 const declared = Astro.locals.declaredFacts;
 if (declared && !declared.includes(id)) {
 	throw new Error(`<Fact id="${id}"> is not in this page's frontmatter facts[]`);
 }
-const text = claim ? f.claim : label && f.label ? `${f.display} ${f.label}` : f.display;
+const custom = typeof label === "string" && !claim ? label : undefined;
+const text = claim ? f.claim : label === true && f.label ? `${f.display} ${f.label}` : f.display;
 ---
-<span class="fact" data-fact={id}>{text}</span>{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} sourceOnly={claim} />}
+{custom !== undefined ? (<span class="fact" data-fact={id}><span class="fact-fig">{f.display}</span> <span class="fact-label">{custom}</span></span>) : (<span class="fact" data-fact={id}>{text}</span>)}{f.caption && <span class="fact-cap"> ({f.caption})</span>}{mark && <SourceMark id={id} sourceOnly={claim} quiet={quiet} />}
 
 <style>
 	.fact {

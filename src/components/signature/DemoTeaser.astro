@@ -3,14 +3,23 @@
  * DemoTeaser: pillar 1's pointer to the overspend demo (plan §7), set as a small two-column form:
  * the same burst of requests posted to two ledgers. Static, zero JS. The link opens /demo/overspend (S10).
  */
-interface Props { href?: string }
-const { href = '/demo/overspend' } = Astro.props;
+interface Props {
+  href?: string;
+  /** Heading and intro override (rework copy); the defaults are the current home's wording. */
+  title?: string | undefined;
+  lead?: string | undefined;
+}
+const {
+  href = '/demo/overspend',
+  title = 'Try to overspend this wallet.',
+  lead = 'Fire a burst of requests at one 100-credit wallet, all at once, and post them to two ledgers side by side.',
+} = Astro.props;
 ---
 <aside class="wrap demo" aria-labelledby="demo-title">
   <div class="demo-form">
     <header class="demo-head">
-      <h3 id="demo-title" class="serif">Try to overspend this wallet.</h3>
-      <p>Fire a burst of requests at one 100-credit wallet, all at once, and post them to two ledgers side by side.</p>
+      <h3 id="demo-title" class="serif">{title}</h3>
+      <p>{lead}</p>
     </header>
     <div class="demo-cols">
       <div class="demo-col naive">

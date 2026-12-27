@@ -60,6 +60,7 @@ test("robots.txt links the sitemap and disallows nothing; the sitemap skips unli
 	const sitemap = await (await request.get("/sitemap-0.xml")).text();
 	expect(sitemap).toContain(`${ORIGIN}/cv/`);
 	expect(sitemap).not.toContain("kitchen-sink");
+	expect(sitemap).not.toContain("/proto/");
 	expect(sitemap).not.toContain("/for/");
 	expect(sitemap).not.toContain("404");
 });
@@ -197,7 +198,8 @@ test("OG: every page has its own 1200 × 630 card, listed in /og/cards.json", as
 		expect(twitter, route).toBe(image);
 		expect(alt?.length ?? 0, route).toBeGreaterThan(20);
 		const path = new URL(image ?? "").pathname;
-		const fallback = route === "/404.html" || route.startsWith("/kitchen-sink");
+		const fallback =
+			route === "/404.html" || route.startsWith("/kitchen-sink") || route.startsWith("/proto/");
 		expect(path, route).toBe(fallback ? "/og/default.png" : byRoute.get(route));
 		if (!fallback) {
 			expect(used.has(path), `${route} shares ${path}`).toBe(false);

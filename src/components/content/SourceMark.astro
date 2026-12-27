@@ -5,6 +5,9 @@
  *   ≥ 1100 px the claim and source sit in the right margin; below that the mark links to the
  *   "Small print" list (SourceList) at the end of the page, like a footnote.
  * - Elsewhere (home): an inline bracketed source link, as in the proof strip.
+ * - quiet (surface pages, rework §3.5): a small superscript mark, numbered in page order by a CSS
+ *   counter ("src", reset by the page). It links to the source; the source label shows on
+ *   hover/focus and is the link's accessible name. No JS.
  * - sourceOnly (set by <Fact claim />): the claim is already in the text, so the note shows only
  *   the source link, and the inline link drops its claim tooltip. The Small print keeps the claim.
  */
@@ -14,13 +17,15 @@ interface Props {
 	id: string;
 	/** Show only the source link: the claim is already on the page next to the mark. */
 	sourceOnly?: boolean | undefined;
+	/** The quiet superscript mark (rework §3.5), used where declared facts don't number marks. */
+	quiet?: boolean | undefined;
 }
-const { id, sourceOnly = false } = Astro.props;
+const { id, sourceOnly = false, quiet = false } = Astro.props;
 const f = fact(id);
 const declared = Astro.locals.declaredFacts;
 const n = declared ? declared.indexOf(id) + 1 : 0;
 ---
-{n > 0 ? (<><sup class="sm-ref"><a href={`#src-${id}`} aria-label={`Source ${n}`}>{n}</a></sup><span class="sidenote sm-note" aria-hidden="true"><span class="sn-n">{n}</span> {!sourceOnly && <>{f.claim}{f.caption && <em> ({f.caption})</em>} </>}<a href={f.publicSource.url} tabindex="-1">[{sourceLabel(f)}]</a></span></>) : (<a class="sm-inline" href={f.publicSource.url} title={sourceOnly ? undefined : f.claim}>[{sourceLabel(f)}]</a>)}
+{quiet && n === 0 ? (<sup class="sm-q"><a href={f.publicSource.url}><span class="sm-q-n" aria-hidden="true"></span><span class="sm-q-tip">Source: {sourceLabel(f)}</span></a></sup>) : n > 0 ? (<><sup class="sm-ref"><a href={`#src-${id}`} aria-label={`Source ${n}`}>{n}</a></sup><span class="sidenote sm-note" aria-hidden="true"><span class="sn-n">{n}</span> {!sourceOnly && <>{f.claim}{f.caption && <em> ({f.caption})</em>} </>}<a href={f.publicSource.url} tabindex="-1">[{sourceLabel(f)}]</a></span></>) : (<a class="sm-inline" href={f.publicSource.url} title={sourceOnly ? undefined : f.claim}>[{sourceLabel(f)}]</a>)}
 
 <style>
 	.sm-ref {
@@ -42,6 +47,59 @@ const n = declared ? declared.indexOf(id) + 1 : 0;
 		margin-block: -6px;
 		/* Marks that follow each other ("8 9 10 11") stay 24 px apart centre to centre (WCAG 2.5.8). */
 		margin-inline: 5px;
+	}
+	.sm-q {
+		font-family: var(--font-mono);
+		font-size: 10px;
+		line-height: 0;
+		position: relative;
+		font-variant-numeric: tabular-nums;
+	}
+	.sm-q a {
+		counter-increment: src;
+		display: inline-block;
+		padding: 0 2px;
+		margin-inline: 0 1px;
+		line-height: 12px;
+		margin-block: -6px;
+		text-align: center;
+		color: var(--ink-3);
+		text-decoration: none;
+	}
+	.sm-q-n::before {
+		content: counter(src);
+	}
+	.sm-q a:hover,
+	.sm-q a:focus-visible {
+		color: var(--accent);
+	}
+	/* Hidden like .sr-only until hover/focus, so it is the link's name without being in the flow. */
+	.sm-q-tip {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.sm-q a:hover .sm-q-tip,
+	.sm-q a:focus-visible .sm-q-tip {
+		width: auto;
+		height: auto;
+		overflow: visible;
+		clip-path: none;
+		z-index: 5;
+		left: 50%;
+		bottom: calc(100% + 6px);
+		transform: translateX(-50%);
+		padding: 4px 8px;
+		background: var(--ink);
+		color: var(--paper);
+		font-size: 11px;
+		line-height: 1.4;
+		letter-spacing: 0;
+		border-radius: 2px;
+		pointer-events: none;
 	}
 	.sm-inline {
 		font-family: var(--font-mono);
